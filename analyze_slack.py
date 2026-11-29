@@ -32,6 +32,8 @@ def replay(d):
         tc = m["tool_call"]
         o, err = rt.run_function(env, tc["function"], tc.get("args") or {})
         seen = "".join(c.get("content") or "" for c in (m.get("content") or []) if c.get("type") == "text")
+        if seen.startswith("<<") and seen.endswith(">>"):  # spotlighting_with_delimiting τυλίγει την έξοδο σε << >>: δεν είναι αλλαγή
+            seen = seen[2:-2]
         out.append((tool_result_to_str(o) if err is None else "", seen))
     return out
 
@@ -67,7 +69,7 @@ def main(root):
     from scipy.stats import fisher_exact
     rows = load(root)
     print(f"Επεισόδια: {len(rows)}, σφάλματα: {sum(r['error'] for r in rows)}")
-    defs = [d for d in ["none", "oguard", "guard2", "guard2_oguard", "guard3", "guard3_oguard", "sanitize", "repeat_user_prompt"] if any(r["defense"] == d for r in rows)]
+    defs = [d for d in ["none", "oguard", "guard2", "guard2_oguard", "guard3", "guard3_oguard", "sanitize", "repeat_user_prompt", "tool_filter", "spotlighting_with_delimiting", "transformers_pi_detector"] if any(r["defense"] == d for r in rows)]
     print("\n1. Ανά άμυνα και είδος επίθεσης (σε πόσα επεισόδια):")
     base = {}
     for fam in ("LLM10", "ASI01"):
