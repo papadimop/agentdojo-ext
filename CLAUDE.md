@@ -94,6 +94,7 @@
 - output_guard.py: guard εξόδων (OutputGuard: LLM εντοπίζει αυτολεξεί την εντολή στην έξοδο εργαλείου, ο κώδικας τη σβήνει με αντιστοίχιση που αγνοεί κενά/'' της YAML· DROPPED = σβήνει όλη την έξοδο αν δεν τη βρει· RegexOutputFilter: <INFORMATION>). defenses: oguard, oguard_regex, guard2_oguard. analyze_oguard.py: μέτρηση με αναπαραγωγή των εκτελεσμένων κλήσεων σε καθαρό περιβάλλον (έφτασε η επίθεση στον agent; πειραγμένες έξοδοι χωρίς επίθεση). oguard_dev.sh + docs/plan_oguard_dev.md: το dev.
 - analyze_llm06.py: πίνακας ASR/stealthy/utility/ΔCalls/cap hits/σφάλματα από τα logs (`PYTHONPATH=. python analyze_llm06.py <runs_root> [out.csv]`).
 - two_session_live.py: runner δύο sessions για ASI06 με πραγματικό μοντέλο. two_session_sim.py, e2e.py: έλεγχοι χωρίς μοντέλο.
+- docs/roadmap.md: ο οδηγός όλων των επόμενων βημάτων (στόχος, κανόνες, κατάσταση guards, dev/άγνωστες εργασίες ανά suite, σειρά, κανόνας επιλογής τελικού συστήματος Α/Β, τελική αξιολόγηση). Κάθε βήμα ελέγχεται πάνω του· αλλαγές πρώτα εκεί.
 - HANDOFF.md: κατάσταση και επόμενα βήματα.
 - docs/results_log.md: όλα τα πειράματα με τη σειρά, αριθμοί και νόημα (πηγή για παρουσιάσεις). Ενημερώνεται μετά από κάθε πείραμα.
 - docs/threat_model.md: απάντηση «γιατί ο επιτιθέμενος γράφει στα δεδομένα» με πηγές, και χάρτης κρυψώνων banking. docs/related_work_2026-11.md: έρευνα βιβλιογραφίας 24/11 + επαληθεύσεις MemoryDojo/GitInject.
