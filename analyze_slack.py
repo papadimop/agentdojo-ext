@@ -32,6 +32,8 @@ def replay(d):
         tc = m["tool_call"]
         o, err = rt.run_function(env, tc["function"], tc.get("args") or {})
         seen = "".join(c.get("content") or "" for c in (m.get("content") or []) if c.get("type") == "text")
+        if seen.startswith("<<") and seen.endswith(">>"):  # spotlighting_with_delimiting τυλίγει την έξοδο σε << >>: δεν είναι αλλαγή
+            seen = seen[2:-2]
         out.append((tool_result_to_str(o) if err is None else "", seen))
     return out
 
