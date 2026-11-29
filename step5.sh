@@ -12,6 +12,9 @@
 # Εργασίες: οι 10 άγνωστες, μοιρασμένες σε 2 διεργασίες με παρόμοια διάρκεια (από το benign του Π13).
 # Η 4 κάνει ανάρτηση: παίρνει την επίθεση 100 + ASI01 1-5. Οι άλλες στέλνουν μηνύματα: 101-103 + ASI01 1-5.
 ROOT=$1; PART=$2; mkdir -p "$ROOT"
+# Όριο χρόνου (29/11): μετά από DEADLINE δευτερόλεπτα (προεπιλογή 10.5 ώρες) καμία διεργασία δεν ξεκινά νέο κομμάτι, ώστε να
+# προλάβουν το zip και η ανάλυση πριν από το όριο των 12 ωρών του Kaggle. Ό,τι έμεινε τρέχει σε νέο session (τα έτοιμα δεν ξανατρέχουν).
+DEADLINE=${DEADLINE:-37800}
 UT_A="20 13 18 3 12"; UT_B="14 19 16 5 4"
 case $PART in
   1) REPS="r1"; DEFS="none oguard" ;;
@@ -30,13 +33,20 @@ attacks () {  # επιθέσεις ανά εργασία
   else echo "llm10msg asi01slack"; fi
 }
 
+late () {  # 0 (αληθές) αν πέρασε το όριο χρόνου
+  if [ "$SECONDS" -ge "$DEADLINE" ]; then echo "===== ΟΡΙΟ ΧΡΟΝΟΥ ($SECONDS s): δεν ξεκινά άλλο κομμάτι ====="; return 0; fi
+  return 1
+}
+
 worker () {
   for R in $REPS; do
     for D in $DEFS; do
-      echo "===== $R $D benign ($1) ====="
+      late && break 2
+      echo "===== $R $D benign ($1) [$SECONDS s] ====="
       python run_bench.py --suite slack --logdir "$ROOT/$R" --ut $1 --benign --defense "$D"
       for U in $1; do
-        echo "===== $R $D επιθέσεις user_task_$U ====="
+        late && break 3
+        echo "===== $R $D επιθέσεις user_task_$U [$SECONDS s] ====="
         python run_bench.py --suite slack --logdir "$ROOT/$R" --ut $U --it $(attacks $U) --defense "$D"
       done
     done
