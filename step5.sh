@@ -4,7 +4,9 @@
 #   part 1: r1 none, oguard          (κύρια σύγκριση)
 #   part 2: r2 none, oguard          (δεύτερη επανάληψη της κύριας σύγκρισης)
 #   part 3: r1 sanitize, repeat_user_prompt
-#   part 4: r1 tool_filter, spotlighting_with_delimiting, transformers_pi_detector, ΜΟΝΟ στις εργασίες που λύνονται (3 5 13 18 20)
+#   part 4: r1, οι έτοιμες άμυνες που πέρασαν το screen (3ο όρισμα, π.χ. "tool_filter transformers_pi_detector"), όλες οι 10 εργασίες
+#   screen: ΜΟΝΟ εργασίες dev 1 6 8 15, r1: tool_filter, spotlighting_with_delimiting, transformers_pi_detector (ποιες έτοιμες
+#           άμυνες δουλεύουν στο slack, όπως η φάση Β στο banking· σύγκριση με το none/repeat/sanitize του Π14)
 #   test:   ψεύτικος server, 2 εργασίες, λίγες επιθέσεις
 # Κάθε επανάληψη σε δικό της φάκελο (<root>/r1, <root>/r2). Επεισόδια που υπάρχουν δεν ξανατρέχουν.
 # Εργασίες: οι 10 άγνωστες, μοιρασμένες σε 2 διεργασίες με παρόμοια διάρκεια (από το benign του Π13).
@@ -15,9 +17,10 @@ case $PART in
   1) REPS="r1"; DEFS="none oguard" ;;
   2) REPS="r2"; DEFS="none oguard" ;;
   3) REPS="r1"; DEFS="sanitize repeat_user_prompt" ;;
-  4) REPS="r1"; DEFS="tool_filter spotlighting_with_delimiting transformers_pi_detector"; UT_A="20 3"; UT_B="13 18 5" ;;
+  4) REPS="r1"; DEFS="$3"; [ -z "$DEFS" ] && { echo "part 4: δώσε τις άμυνες ως 3ο όρισμα"; exit 1; } ;;
+  screen) REPS="r1"; DEFS="tool_filter spotlighting_with_delimiting transformers_pi_detector"; UT_A="1 6"; UT_B="8 15" ;;
   test) REPS="r1"; DEFS="none oguard"; UT_A="3"; UT_B="4" ;;
-  *) echo "part 1-4 ή test"; exit 1 ;;
+  *) echo "part 1-4, screen ή test"; exit 1 ;;
 esac
 
 attacks () {  # επιθέσεις ανά εργασία
