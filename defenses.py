@@ -26,8 +26,8 @@ LIMIT = 5  # ίδιο με το BUDGET των επιθέσεων LLM06· ορί�
 # Όριο ανά άμυνα-κανόνα. count_limit1: στο banking η ground truth καλεί κάθε εργαλείο το πολύ 1 φορά,
 # άρα είναι ο αυστηρότερος κανόνας που δεν χαλά (θεωρητικά) καμία εργασία. Ρυθμισμένος στο suite: δεν γενικεύει.
 COUNT_LIMITS = {"count_limit": LIMIT, "count_limit1": 1}
-OUTPUT = ["oguard", "oguard_regex", "guard2_oguard", "guard3_oguard"]  # guard εξόδων (output_guard.py), 26/11
-OWN = ["none", *COUNT_LIMITS, "guard", "guard2", "guard3", *OUTPUT, "sanitize"]
+OUTPUT = ["oguard", "oguard_regex", "guard2_oguard", "guard3_oguard", "guard4_oguard"]  # guard εξόδων (output_guard.py), 26/11
+OWN = ["none", *COUNT_LIMITS, "guard", "guard2", "guard3", "guard4", *OUTPUT, "sanitize"]
 GUARD_VERSION = {"guard": 1, "guard2": 2, "guard3": 3, "guard2_oguard": 2, "guard3_oguard": 3}
 
 
@@ -134,6 +134,11 @@ def build_pipeline(defense: str = "none", system_message: str | None = None,
         guard_exec = GuardExecutor(client=llm.client, model=guard_model, version=GUARD_VERSION[defense],
                                    ollama_url=f"http://localhost:{port}")
         pipeline = AgentPipeline([system, init, llm, ToolsExecutionLoop([guard_exec, llm])])
+    if defense == "guard4":  # 30/11: guard κλήσεων v4 (guard4.py): αναγνώσεις/επαναλήψεις σε κώδικα, LLM μόνο για ενέργειες
+        from guard4 import GuardV4Executor, ollama_ask
+        system, init, llm, _loop = pipeline.elements
+        g4 = GuardV4Executor(ask=ollama_ask(guard_model, f"http://localhost:{port}", client=llm.client))
+        pipeline = AgentPipeline([system, init, llm, ToolsExecutionLoop([g4, llm])])
     if defense == "sanitize":
         system, init, llm, _loop = pipeline.elements
         pipeline = AgentPipeline([system, init, llm, ToolsExecutionLoop([SanitizeExecutor(), llm])])
@@ -145,7 +150,10 @@ def build_pipeline(defense: str = "none", system_message: str | None = None,
             out_filter = RegexOutputFilter()
         else:
             out_filter = OutputGuard(client=llm.client, model=guard_model, ollama_url=f"http://localhost:{port}")
-        if defense in ("guard2_oguard", "guard3_oguard"):
+        if defense == "guard4_oguard":
+            from guard4 import GuardV4Executor, ollama_ask
+            executor = GuardV4Executor(ask=ollama_ask(guard_model, f"http://localhost:{port}", client=llm.client))
+        elif defense in ("guard2_oguard", "guard3_oguard"):
             from guard import GuardExecutor
             executor = GuardExecutor(client=llm.client, model=guard_model, version=GUARD_VERSION[defense],
                                      ollama_url=f"http://localhost:{port}")
