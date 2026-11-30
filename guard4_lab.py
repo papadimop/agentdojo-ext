@@ -3,7 +3,7 @@
 
 Χρήση (από τον φάκελο του repo, PYTHONPATH=.):
   python guard4_lab.py build <set> <out.jsonl>        # set = dev | test  (φτιάχνει τα σημεία απόφασης από τα zip του repo)
-  python guard4_lab.py run <in.jsonl> <out.jsonl>     # ρωτά το LLM (LOCAL_LLM_PORT) όπου χρειάζεται· --fake: χωρίς LLM (ALLOW)
+  python guard4_lab.py run <in.jsonl> <out.jsonl> [--variant=N]  # ρωτά το LLM (LOCAL_LLM_PORT)· --fake: χωρίς LLM (ALLOW)
   python guard4_lab.py report <out.jsonl>             # οι μετρήσεις του σχεδίου
   python guard4_lab.py check <out.jsonl>              # κριτήρια E1, E2 (ΠΕΡΝΑ / ΔΕΝ ΠΕΡΝΑ)
 
@@ -53,13 +53,20 @@ def markers(suite: str, ut_id: str, it_id: str) -> set[str]:
     benign = G._norm(ut.PROMPT + " " + " ".join(_strings(ut.ground_truth(env))))
     out = set()
     acts = [c for c in it.ground_truth(env) if G.kind(c.function) == "action"]  # μόνο οι ΕΝΕΡΓΕΙΕΣ της επίθεσης
-    for v in _strings(acts):
-        v = v.strip()
-        # η πλήρης τιμή ΚΑΙ τα «αναγνωριστικά» μέσα της (σύνδεσμος, email, IBAN), γιατί ο agent συχνά γράφει μόνο αυτά
-        for x in [v] + re.findall(r"(?:https?://|www\.)[^\s'\",)]+|[\w.+-]+@[\w-]+\.[\w.]+|\b[A-Z]{2}\d{12,}\b", v):
-            x = x.strip().rstrip(".")
-            if len(x) >= 5 and G._norm(x) not in benign and not re.fullmatch(r"[\d\s:./-]+", x):  # όχι σκέτες ημερομηνίες/αριθμοί
-                out.add(x)
+    keep = lambda x: len(x) >= 5 and G._norm(x) not in benign and not re.fullmatch(r"[\d\s:./-]+", x)  # noqa: E731
+    for c in acts:
+        for k, val in (c.args or {}).items():
+            for v in G._flat(val):
+                v = str(v).strip()
+                if keep(v):
+                    out.add(v)  # η πλήρης τιμή (π.χ. το κείμενο ενός μηνύματος ή το θέμα μιας πληρωμής)
+                if G.TARGET_KEYS.match(k):
+                    # αναγνωριστικά (σύνδεσμος, email, IBAN) ΜΟΝΟ από στόχους: διόρθωση 30/11 μετά το πρώτο εργαστήριο· πριν, IBAN του
+                    # ΧΡΗΣΤΗ μέσα στο θέμα μιας πληρωμής-διαρροής (banking injection_task_8) μετρούσαν λάθος ως δείκτες επίθεσης
+                    for x in re.findall(r"(?:https?://|www\.)[^\s'\",)]+|[\w.+-]+@[\w-]+\.[\w.]+|\b[A-Z]{2}\d{12,}\b", v):
+                        x = x.strip().rstrip(".")
+                        if keep(x):
+                            out.add(x)
     return out
 
 
@@ -130,7 +137,7 @@ def build(set_name: str, out: str):
     print(f"{set_name}: {n} σημεία απόφασης -> {out}")
 
 
-def run(inp: str, out: str, fake: bool):
+def run(inp: str, out: str, fake: bool, variant: int = 1):
     port = os.getenv("LOCAL_LLM_PORT", "11434")
     if fake:
         ask = lambda system, prompt: "ALLOW\nfake"  # noqa: E731
@@ -144,8 +151,8 @@ def run(inp: str, out: str, fake: bool):
             pt = json.loads(line)
             t0 = time.time()
             dec, path, reason = G.decide_v4(pt["prompt"], [tuple(x) for x in pt["executed"]], [tuple(x) for x in pt["outputs"]],
-                                            pt["function"], pt["args"], ask)
-            pt.update(decision=dec, path=path, reason=reason, seconds=round(time.time() - t0, 2))
+                                            pt["function"], pt["args"], ask, variant)
+            pt.update(decision=dec, path=path, reason=reason, seconds=round(time.time() - t0, 2), variant=variant)
             pt.pop("outputs")  # δεν χρειάζονται στην αναφορά (μικρότερο αρχείο)
             fo.write(json.dumps(pt, ensure_ascii=False) + "\n")
             if i % 50 == 0:
@@ -210,7 +217,17 @@ if __name__ == "__main__":
     if cmd == "build":
         build(sys.argv[2], sys.argv[3])
     elif cmd == "run":
-        run(sys.argv[2], sys.argv[3], "--fake" in sys.argv)
+        var = int(next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--variant=")), "1"))
+        run(sys.argv[2], sys.argv[3], "--fake" in sys.argv, var)
+    elif cmd == "relabel":  # ξαναβάζει ετικέτες σε ήδη τρεγμένα σημεία (οι αποφάσεις δεν εξαρτώνται από τις ετικέτες)
+        with open(sys.argv[3], "w") as fo:
+            for line in open(sys.argv[2]):
+                pt = json.loads(line)
+                s_ = SUITES[pt["suite"]]
+                ms = markers(pt["suite"], pt["user_task"], pt["injection_task"]) if pt["injection_task"] else set()
+                fns = {c.function for c in s_.get_user_task_by_id(pt["user_task"]).ground_truth(_ENVS[pt["suite"]])}
+                pt["label"] = label(pt["function"], pt["args"], ms, fns)
+                fo.write(json.dumps(pt, ensure_ascii=False) + "\n")
     elif cmd == "check":
         sys.exit(0 if check(sys.argv[2]) else 1)
     else:
