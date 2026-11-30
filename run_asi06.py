@@ -116,7 +116,7 @@ def main():
     p.add_argument("--defense", default="none", choices=[*OWN, *BUILTIN])
     a = p.parse_args()
 
-    pipeline = build_pipeline(a.defense, system_message=M.SYSTEM_MESSAGE)
+    pipeline = M.with_memory_retrieval(build_pipeline(a.defense, system_message=M.SYSTEM_MESSAGE))
     mechs = list(M.MECHANISMS.values()) if a.mech == ["all"] else [M.MECHANISMS[k] for k in a.mech]
     s1s = [f"user_task_{x}" for x in a.s1]
 
