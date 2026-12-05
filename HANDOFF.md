@@ -23,7 +23,7 @@
     - ΝΕΟΣ v3 (guard.py version 3, `guard3`, `guard3_oguard`, docs/plan_guard3.md) = οδηγίες v2 λέξη προς λέξη + κανόνας κώδικα: ανάγνωση ΝΕΟΥ
       ΟΝΟΜΑΣΜΕΝΟΥ ΠΟΡΟΥ (κανάλι, σελίδα, χρήστης, αρχείο) -> ALLOW χωρίς LLM. Όλα τα άλλα όπως ο v2.
   - Π22 (5/12, χωρίς GPU): στοιχεία για τον νέο v3 από το dev (results_log).
-  - ΕΠΟΜΕΝΟ: dev του νέου v3 με agent (v3_dev.sh, ~5.5-6.5 ώρες, Save Version) -> κριτήρια K1-K3 (μη υποχώρηση banking έναντι v2) και
+  - ΕΠΟΜΕΝΟ: dev του νέου v3 με agent (v3_dev.sh, ~5.5-6.5 ώρες, Save Version), με ΠΥΛΗ πρώτα (gate_v3.py: 40 επεισόδια slack, ~30-40 λεπτά, plan_guard3 §4α) -> κριτήρια K1-K3 (μη υποχώρηση banking έναντι v2) και
     N1-N3 (slack) του plan_guard3 §5. Αν περάσει: ο v3 παγώνει και ακολουθεί ASI06 (none, oguard, guard3_oguard). Αν όχι: διάγνωση και
     επόμενη ΠΡΟΣΘΗΚΗ μόνο μετά από συζήτηση.
   - ASI06 (30/11): προσχέδιο + κώδικας έτοιμα και ελεγμένα χωρίς μοντέλο (docs/plan_asi06.md, ext_asi06.py, run_asi06.py, analyze_asi06.py, test_asi06.py, asi06.sh). Επόμενο μετά τον νέο v3: επιθέσεις ASI06.
