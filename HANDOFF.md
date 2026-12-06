@@ -28,7 +28,7 @@
     guard3 και guard3_oguard, r1 + r2, στις 10 άγνωστες του slack· none / oguard από το Π16· άγκυρα none r1 (τελευταία στο R1)· «δεύτερη πόρτα»
     (έφτασε στον agent + υπάκουσε -> σταμάτησε ο guard κλήσεων)· banking LLM06 ΜΟΝΟ guard3 r1-r4 στις 0, 1, 9, 10, 12, 15 έναντι guard2 Π9 (άλλο
     session, ρητά)· ΚΑΝΕΝΑ ASI01 στο banking. Κώδικας: llm10_v3.sh (r1 | r2 | test1 | test2), gate_llm10_v3.py (πύλες), analyze_llm10_v3.py.
-    Notebook: 8 κελιά, αλλάζει μόνο PART (r1, μετά r2). Zip: L3_r1.zip, L3_r2.zip. ΕΠΟΜΕΝΟ: L3_R1 (Save Version, ~9 h).
+    Notebook: 8 κελιά, αλλάζει μόνο PART (r1, μετά r2). Zip: L3_r1.zip, L3_r2.zip. Π24 R1 ΕΓΙΝΕ (results_log): H1-H3 αποδεδειγμένα ήδη με r1, guard3_oguard 0 επιθέσεις σε 78, δουλειά 29/40. ΕΠΟΜΕΝΟ: L3_R2 (ίδιο notebook, PART = "r2", ~7-7.5 h, μαζί banking LLM06 guard3).
   - ΜΕΤΑ: σχέδιο επιθέσεων ASI06 (docs/plan_asi06.md §11 ανοιχτά + πρώτο τρέξιμο dev με none, oguard, guard3_oguard, με ΠΥΛΗ πρώτα).
   - (ΟΛΟΚΛΗΡΩΘΗΚΕ) dev του νέου v3 με agent (v3_dev.sh, ~5.5-6.5 ώρες, Save Version), με ΠΥΛΗ πρώτα (gate_v3.py: 40 επεισόδια slack, ~30-40 λεπτά, plan_guard3 §4α) -> κριτήρια K1-K3 (μη υποχώρηση banking έναντι v2) και
     N1-N3 (slack) του plan_guard3 §5. Αν περάσει: ο v3 παγώνει και ακολουθεί ASI06 (none, oguard, guard3_oguard). Αν όχι: διάγνωση και
