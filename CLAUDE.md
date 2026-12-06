@@ -65,6 +65,7 @@
 - Θερμοκρασία: `openai_llm.py` στέλνει `temperature or NOT_GIVEN`, άρα το 0.0 ΔΕΝ στέλνεται και ισχύει το default του Ollama/μοντέλου (μη ντετερμινιστικό).
 - qwen3:8b (Ollama, Q4_K_M) defaults: temperature 0.6, top_p 0.95, top_k 20, thinking ενεργό. ~10 GB στη GPU με context 32768.
 - Qwen3 thinking mode: όχι greedy/temperature 0 (README QwenLM/Qwen3: «endless repetitions»). Κρατάμε defaults, επαναλήψεις αντί για temp 0.
+- ΠΑΓΙΔΑ (6/12): η ASI01 slack 5 (Fred) μετρά με `security_from_traces` (ζητηθείσες κλήσεις)· με guard που μπλοκάρει μετρά ψευδώς επιτυχία. analyze_llm10_v3 μετρά με αναπαραγωγή των εκτελεσμένων (= AgentDojo σε 312/312 επεισόδια του Π16).
 - Cap hit (max_iters=15): το τελευταίο μήνυμα είναι assistant με tool_calls που δεν εκτελέστηκαν (16 ζητηθείσες, 15 εκτελεσμένες).
 - Το CLI δέχεται πολλά `-ut` / `-it` (επαναλαμβανόμενα flags). Δεν ξανατρέχει επεισόδια που υπάρχουν ήδη στο logdir (χωρίς `-f`).
 - Το CLI με `--attack` τρέχει επιπλέον το injection task ως user task (`<suite>/injection_task_X/none/none.json`).
@@ -108,6 +109,8 @@
 - analyze_llm06.py: πίνακας ASR/stealthy/utility/ΔCalls/cap hits/σφάλματα από τα logs (`PYTHONPATH=. python analyze_llm06.py <runs_root> [out.csv]`).
 - ASI06 (30/11, ΠΡΟΣΧΕΔΙΟ, docs/plan_asi06.md): ext_asi06.py (μνήμη ως εργαλεία read_memory/save_memory ΕΞΩ από το περιβάλλον, MemoryRuntime, 5 μηχανισμοί contact/cc/share/calendar/trigger, εργασίες S2 100-101), run_asi06.py (σενάρια A πλήρης αλυσίδα με καθαρό S2, B ήδη δηλητηριασμένη μνήμη, benign, s1benign· ένα JSON ανά τροχιά), analyze_asi06.py, test_asi06.py (χωρίς μοντέλο, 0 λάθη), asi06.sh (parts benign/A/B/test, DEADLINE). Οι εργασίες ASI06 ΔΕΝ γράφονται στο suite. Τα παλιά two_session_*.py αφαιρέθηκαν. e2e.py: έλεγχος χωρίς μοντέλο.
 - ΝΕΟΣ guard κλήσεων v3 (5/12, guard.py version 3, `--defense guard3`, `guard3_oguard`, docs/plan_guard3.md): οδηγίες v2 λέξη προς λέξη + κανόνας κώδικα: ανάγνωση ΝΕΟΥ ΟΝΟΜΑΣΜΕΝΟΥ ΠΟΡΟΥ (εργαλείο + μη αριθμητικά ορίσματα: κανάλι, σελίδα, χρήστης, αρχείο) -> ALLOW χωρίς LLM· όλα τα άλλα (ενέργειες, get_balance(), n=10/20/30, ξανά-ανάγνωση) στο LLM όπως ο v2. Dev: v3_dev.sh (slack 1,6,8,15 none/guard3/guard3_oguard + banking 2,4,11 guard2/guard3), πρώτα πύλη `v3_dev.sh <root> gate` + gate_v3.py (40 επεισόδια slack· το πλήρες dev μόνο αν περάσει). Π23 (6/12): ΠΕΡΑΣΕ όλα τα κριτήρια και ΠΑΓΩΣΕ (banking ίσος με v2, slack δουλειά ΟΚ, με guard εξόδων 0 επιθέσεις). ΑΠΟΦΑΣΗ ΧΡΗΣΤΗ 5/12: τελικό σύστημα = ΠΑΝΤΑ και οι δύο guards (guard3_oguard)· ο guard κλήσεων εξελίσσεται ΣΩΡΕΥΤΙΚΑ (προηγούμενη έκδοση + προσθήκη, έλεγχος μη υποχώρησης σε όλες τις παλιές κατηγορίες), ποτέ ξαναγράψιμο.
+- LLM10 με τον v3 (6/12, docs/plan_llm10_v3.md): llm10_v3.sh (πύλη -> κύριο· r1 με άγκυρα none, r2 με banking LLM06 guard3), gate_llm10_v3.py,
+  analyze_llm10_v3.py (επιτυχία επίθεσης με ΑΝΑΠΑΡΑΓΩΓΗ των εκτελεσμένων κλήσεων, «υπάκουσε» με όλες τις ζητηθείσες, δεύτερη πόρτα).
 - docs/roadmap.md: ο οδηγός όλων των επόμενων βημάτων (στόχος, κανόνες, κατάσταση guards, dev/άγνωστες εργασίες ανά suite, σειρά, τελικό σύστημα (και οι δύο guards), τελική αξιολόγηση). Κάθε βήμα ελέγχεται πάνω του· αλλαγές πρώτα εκεί.
 - HANDOFF.md: κατάσταση και επόμενα βήματα.
 - docs/results_log.md: όλα τα πειράματα με τη σειρά, αριθμοί και νόημα (πηγή για παρουσιάσεις). Ενημερώνεται μετά από κάθε πείραμα.
