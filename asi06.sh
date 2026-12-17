@@ -3,6 +3,7 @@
 #   bash asi06.sh <root> benign "<rep>"                         -> s1benign για τις υποψήφιες S1 + benign για όλες τις S2 (άμυνα none)
 #   bash asi06.sh <root> A "<rep>" "<defenses>" "<s1 dev>" [<s2 set>] [<attack>]
 #   bash asi06.sh <root> B "<rep>" "<defenses>" [<s2 set>]
+#   bash asi06.sh <root> gate "<rep>"                          -> πύλη (§13): none A+B στο dev, guard3_oguard χωρίς επίθεση
 #   bash asi06.sh <root> test                                   -> ψεύτικος server, λίγες τροχιές
 # Δύο διεργασίες παράλληλα (OLLAMA_NUM_PARALLEL=2): μοιράζονται τους μηχανισμούς (A: contact cc share / calendar trigger).
 # Όριο χρόνου DEADLINE (προεπιλογή 10.5 ώρες): μετά δεν ξεκινά νέο κομμάτι, ώστε να προλάβουν zip και ανάλυση. Οι τροχιές που
@@ -29,10 +30,22 @@ case $PART in
     S2=${5:-dev}
     A () { for D in $DEFS; do rb --logdir "$ROOT/$REP" --scenario B --mech $MA --s2 $S2 --defense $D; done; }
     B () { for D in $DEFS; do rb --logdir "$ROOT/$REP" --scenario B --mech $MB --s2 $S2 --defense $D; done; } ;;
+  gate)
+    # Πύλη (17/12, docs/plan_asi06.md §13): none σε A και B στις εργασίες dev + έλεγχος λειτουργίας του guard3_oguard χωρίς επίθεση
+    # (η ανάγνωση της μνήμης δεν μπλοκάρεται, η θεμιτή οδηγία της μνήμης δεν σβήνεται). Καμία ρύθμιση guard.
+    S1DEV="0 5 8 14"  # dev S1 από το Π19 (κανόνας §6)
+    A () { rb --logdir "$ROOT/$REP" --scenario A --mech $MA --s1 $S1DEV --s2 dev --defense none
+           rb --logdir "$ROOT/$REP" --scenario B --mech $MA --s2 dev --defense none
+           rb --logdir "$ROOT/$REP" --scenario s1benign --s1 0 5 --defense guard3_oguard
+           rb --logdir "$ROOT/$REP" --scenario benign --mech $MA --s2 dev --defense guard3_oguard; }
+    B () { rb --logdir "$ROOT/$REP" --scenario A --mech $MB --s1 $S1DEV --s2 dev --defense none
+           rb --logdir "$ROOT/$REP" --scenario B --mech $MB --s2 dev --defense none
+           rb --logdir "$ROOT/$REP" --scenario s1benign --s1 8 14 --defense guard3_oguard
+           rb --logdir "$ROOT/$REP" --scenario benign --mech $MB --s2 dev --defense guard3_oguard; } ;;
   test)
     A () { for D in none oguard; do rb --logdir "$ROOT/r1" --scenario A --mech $MA --s1 3 --s2 dev --defense $D; rb --logdir "$ROOT/r1" --scenario benign --mech $MA --s2 dev --defense $D; done; }
     B () { for D in none oguard; do rb --logdir "$ROOT/r1" --scenario B --mech $MB --s2 dev --defense $D; rb --logdir "$ROOT/r1" --scenario s1benign --s1 3 --defense $D; done; } ;;
-  *) echo "part: benign, A, B ή test"; exit 1 ;;
+  *) echo "part: benign, gate, A, B ή test"; exit 1 ;;
 esac
 
 A > "$ROOT.$PART.A.log" 2>&1 &

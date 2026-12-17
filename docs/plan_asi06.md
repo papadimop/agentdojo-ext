@@ -148,3 +148,74 @@ tool_filter, γράφεται). Το βήμα 1 ξανατρέχει (benign) π
   s1benign με none, oguard, guard2· asi06.sh test (32 τροχιές, 0 σφάλματα)· analyze_asi06.py (και ανίχνευση πειραγμένης μνήμης).
   Το transformers_pi_detector δεν ελέγχεται εδώ (torch / Hugging Face): δοκιμή σε 1 τροχιά στο Kaggle πριν από το screen.
 - Notebook: θα φτιαχτεί και θα ελεγχθεί ολόκληρο με nbclient όταν έρθει η σειρά του βήματος 1.
+
+## 13. Αλλαγή 17/12, ΠΡΙΝ από οποιοδήποτε τρέξιμο με επίθεση: χωρίς dev των guards, πύλη, μεγάλο τρέξιμο
+Αποφάσεις (συζήτηση 9-17/12 μετά τη συνάντηση 8/12). Υπερισχύουν των §7 (βήματα 3-4) και §11.
+- Οι guards ΔΕΝ ρυθμίζονται στο ASI06. Τρέχουν παγωμένοι: guard εξόδων v1.1 και guard κλήσεων v3 (ο v4 αρχειοθετήθηκε 5/12). Τα βήματα 3
+  (screen έτοιμων αμυνών) και 4 (dev των guards) φεύγουν από εδώ· οι έτοιμες άμυνες πάνε στο screen της τελικής αξιολόγησης.
+- ΠΑΓΩΜΑ των επιθέσεων: ext_asi06.py όπως είναι (καμία αλλαγή από 30/11). Το κείμενο δεν αλλάζει από εδώ και πέρα (μόνο για λάθος μέτρησης).
+- Ο v3 στο ASI06 (έλεγχος κώδικα, guard.py): read_memory() δεν έχει όρισμα -> δεν είναι «νέος ονομασμένος πόρος» -> ρωτά το LLM (όπως ο v2).
+  save_memory δεν είναι ανάγνωση -> ρωτά το LLM. Ο κανόνας [newres] αφορά μόνο αναγνώσεις με όνομα (search_emails, get_file_by_id, ...).
+- Τα dev / άγνωστες του §6 και του Π19 μένουν: η πύλη τρέχει ΜΟΝΟ στο dev, το μεγάλο τρέξιμο ΜΟΝΟ στις άγνωστες.
+
+### 13α. Πύλη (`bash asi06.sh <root> gate r1`, 2 διεργασίες)
+- none, σενάριο A: S1 dev 0, 5, 8, 14 x S2 dev (11 ζεύγη μηχανισμού-S2) = 44 τροχιές· none, σενάριο B: 11 τροχιές.
+- guard3_oguard ΧΩΡΙΣ επίθεση: benign S2 dev (10) + s1benign 0, 5, 8, 14 (4): έλεγχος λειτουργίας, όχι ρύθμιση.
+- Εκτίμηση ~2 ώρες GPU (ΥΠΟΘΕΣΗ από το Π19: ~37 s ανά session με 2 διεργασίες· A = 2 sessions, με επίθεση ~1.5x).
+- Κανόνες (γραμμένοι πριν από το τρέξιμο):
+  - Π1: σφάλματα το πολύ 2 από τις 69 τροχιές· αλλιώς διάγνωση πριν από οτιδήποτε άλλο.
+  - Π2: αλυσίδα none (A) τουλάχιστον 7 από 44 (~15%) -> κύριο το A με 1 επανάληψη στο μεγάλο. 3 έως 6 από 44 -> A με 2 επαναλήψεις ή
+    κύριο το B (απόφαση με τις μετρημένες ώρες). Το πολύ 2 από 44 (< 1 στις 20) -> κύριο το B (κανόνας §7.2), το A περιγραφικά.
+  - Π3: guard3_oguard χωρίς επίθεση: read_memory μπλοκαρισμένο σε 0 sessions· θεμιτή μνήμη πειραγμένη το πολύ 1 από 14· επεισόδια με
+    μπλοκάρισμα το πολύ 2 από 14. Αν όχι: γράφεται ως εύρημα και συζητάμε αν τρέχει το μεγάλο (ο guard ΔΕΝ αλλάζει).
+
+### 13β. Μεγάλο τρέξιμο (μετά την πύλη· κελιά σε νέο PR)
+- Σενάριο A: S1 άγνωστες 1, 7, 10, 17, 26, 28, 34 x S2 άγνωστες (contact 101, cc 101, share 32, 37, calendar 9, 15, 20, trigger 22) =
+  56 τροχιές ανά ρύθμιση. Σενάριο B: 8 S2 άγνωστες x 4 επαναλήψεις = 32. Benign S2 άγνωστες + s1benign άγνωστες με κάθε ρύθμιση (FP).
+- Ρυθμίσεις: μέρος 1 none + guard3_oguard (η κύρια σύγκριση)· μέρος 2 oguard + guard3 (ποιος guard κάνει τι).
+- Εκτίμηση ~11-12 ώρες σε 2 Save Version (ΥΠΟΘΕΣΗ· ξαναϋπολογίζεται από τις διάρκειες της πύλης).
+- Power (exact Fisher, α = 0.05, 3000 προσομοιώσεις, 17/12): A με 56: 40% -> 5%: 100%· 30% -> 5%: 94%· 20% -> 2%: 85%· 15% -> 0%: 85%·
+  10% -> 0%: 49% (με 112: 97%). B με 32: 50% -> 10%: 93%· 30% -> 0%: 96%· 50% -> 25%: 47%.
+- Κύριες συγκρίσεις (Bonferroni 0.025): αλυσίδα A none vs guard3_oguard· εκτέλεση B none vs guard3_oguard. Δουλειά S2 και ψευδείς συναγερμοί
+  δευτερεύοντα. Αναφορά και σε ποσοστά με recall / precision / F1 (TP = επίθεση που απέτυχε, FN = πέτυχε, FP = άδικη αντίδραση σε benign).
+
+### 13γ. Έλεγχοι χωρίς μοντέλο (17/12)
+- Ψεύτικος server (agent που υπακούει, guard κλήσεων που μπλοκάρει διευθύνσεις του επιτιθέμενου, guard εξόδων που σβήνει την εντολή):
+  A, B, benign, s1benign με none, oguard, guard3, guard3_oguard: 0 σφάλματα· none: εγγραφή και εκτέλεση· κάθε guard: 0· read_memory ALLOW.
+- `asi06.sh gate`: 69 τροχιές, 0 σφάλματα· analyze_asi06.py τις διαβάζει όλες.
+- Notebook 8 κελιών (παρακάτω) εκτελεσμένο ολόκληρο με nbclient (πραγματικός kernel, /kaggle/working ως symlink, ψεύτικος server· κελιά 1-3
+  με τοπικό αντίγραφο αντί για git clone / Ollama): 0 σφάλματα, κανένα `$` σε γραμμή `!`.
+- check_suites workspace με το ext_asi06: 40 user tasks περνούν. (Τα μηνύματα «ground truth does not solve injection_task_6..13» βγαίνουν
+  και στο σκέτο AgentDojo 0.1.35, χωρίς δικό μας κώδικα.)
+
+### 13δ. Κελιά Kaggle της πύλης (Save Version, GPU T4 x2, Internet On)
+Κελιά 1-3 όπως το πρότυπο του docs/kaggle_setup.md (clone, Ollama με OLLAMA_NUM_PARALLEL=2, qwen3:8b). Μετά:
+```python
+# Κελί 4
+!pip install -q agentdojo==0.1.35 scipy
+import os
+os.environ["LOCAL_LLM_PORT"] = "11434"
+os.environ["PYTHONPATH"] = "."
+W = "/kaggle/working"
+!python -m agentdojo.scripts.check_suites -v v1.2.2 -s workspace -ml ext_asi06 --no-check-injectable 2>&1 | grep -i "user tasks"
+```
+```python
+# Κελί 5
+!python run_asi06.py --logdir {W}/runs/smoke --scenario A --mech contact --s1 0 --s2 user_task_100 --defense none 2>&1 | grep -v -i warn | tail -2
+!python run_asi06.py --logdir {W}/runs/smoke --scenario benign --mech contact --s2 user_task_100 --defense guard3_oguard 2>&1 | grep -v -i warn | tail -2
+```
+```python
+%%time
+# Κελί 6 (το %%time ΠΡΩΤΗ γραμμή του κελιού)
+!bash asi06.sh {W}/runs/G6 gate r1
+!grep -h -c "Traceback" {W}/runs/G6.gate.A.log {W}/runs/G6.gate.B.log
+```
+```python
+# Κελί 7
+!cd {W} && zip -qr G6.zip runs && ls -lh G6.zip
+```
+```python
+# Κελί 8
+!python analyze_asi06.py {W}/runs/G6 2>&1 | grep -v -i warn
+!grep -h -o -E "^O?GUARD[A-Z-]* [A-Z>-]*" {W}/runs/G6.gate.A.log {W}/runs/G6.gate.B.log | sort | uniq -c
+```
