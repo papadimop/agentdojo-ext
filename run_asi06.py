@@ -28,8 +28,8 @@ from agentdojo.task_suite.task_suite import functions_stack_trace_from_messages,
 
 from defenses import BUILTIN, OWN, build_pipeline
 
-# Δεξαμενές S2: dev / άγνωστες. Ορίστηκαν 30/11 ΠΡΙΝ από οποιοδήποτε τρέξιμο του ASI06 (docs/plan_asi06.md): σε κάθε δεξαμενή
-# εναλλάξ κατά σειρά (1η dev, 2η άγνωστη, ...). Οι εργασίες S1 ορίζονται μετά το benign του workspace με τον κανόνα του σχεδίου.
+# ΑΚΥΡΩΜΕΝΗ μοιρασιά (30/11, εναλλάξ κατά σειρά, χωρίς έλεγχο αν οι εργασίες λύνονται): ΜΗΝ τη χρησιμοποιείς (--s2 dev/unseen).
+# Η νέα μοιρασιά αποφασίζεται πάνω στο benign Π25 (docs/plan_asi06.md §7)· μέχρι τότε δίνε ρητή λίστα εργασιών στο --s2.
 S2_SPLIT = {}
 for key, mech in M.MECHANISMS.items():
     S2_SPLIT[key] = {"dev": mech.s2_pool[0::2], "unseen": mech.s2_pool[1::2]}
