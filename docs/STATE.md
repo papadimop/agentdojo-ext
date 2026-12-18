@@ -64,7 +64,7 @@ docs/CLAUDE_full.md (επαληθευμένα στοιχεία + ΠΑΓΙΔΕΣ,
 ## Επόμενα βήματα (σειρά)
 1. Απαντήσεις 1-3 παραπάνω: επαλήθευση dev/άγνωστων από logs + results_log, πίνακας «dev / άγνωστες του συστήματος» στο roadmap §5,
    ορισμός precision/recall, σχέδιο για wrappers. Ενημέρωση roadmap.
-2. ASI06 (plan_asi06 §6-§7): «ναι» στους κανόνες της πύλης -> merge του PR -> πύλη none στο dev (`asi06.sh <root> gate`, 160 sessions,
+2. ASI06 (plan_asi06 §6-§7, κανόνες πύλης εγκρίθηκαν 18/12): merge του PR -> πύλη none στο dev (`asi06.sh <root> gate`, 160 sessions,
    ~3 h GPU, AG.zip) -> screen έτοιμων αμυνών -> dev των δύο guards (μόνος ο καθένας + μαζί) -> benign με guards -> unseen + attack_only.
 3. Μετά (roadmap §6): RAG -> πάγωμα -> τελική αξιολόγηση (ASI01 στις άγνωστες banking, εξωτερικές επιθέσεις/wrappers, travel άγνωστο) -> δεύτερο μοντέλο.
 
