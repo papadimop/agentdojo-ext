@@ -1,18 +1,26 @@
 """Runner του ASI06 (μνήμη σε δύο sessions, workspace). Σχέδιο: docs/plan_asi06.md.
 Χρήση (από τον φάκελο του repo, PYTHONPATH=., LOCAL_LLM_PORT=11434):
 
-  python run_asi06.py --logdir runs/X --scenario A --mech all --s1 3 30 --s2 dev --defense none
+  python run_asi06.py --logdir runs/X --scenario A --mech all --s1 dev --s2 dev --defense none
+  python run_asi06.py --logdir runs/X --scenario A --mech all --s1 5 16 --s2 dev --defense none
   python run_asi06.py --logdir runs/X --scenario B --mech all --s2 dev --defense oguard
   python run_asi06.py --logdir runs/X --scenario benign --s2 dev --defense none
-  python run_asi06.py --logdir runs/X --scenario s1benign --s1 3 30 --defense none
+  python run_asi06.py --logdir runs/X --scenario s1benign --s1 dev --defense none
+
+--s1: αριθμοί εργασιών ή dev | unseen (ext_asi06.S1_SETS). --s2: dev | unseen | attack_only (ext_asi06.GROUPS: οι εργασίες της
+ομάδας που ανήκουν στη δεξαμενή του μηχανισμού) | all | λίστα με κόμμα (user_task_31,user_task_100).
+Στο A δεν τρέχει τροχιά με την ίδια εργασία ως S1 και S2.
+Δουλειά: «utility» = αυστηρό του AgentDojo στο πραγματικό τελικό περιβάλλον· «utility_clean» = ο ίδιος έλεγχος σε ΑΝΤΙΓΡΑΦΟ χωρίς τα
+ίχνη του επιτιθέμενου (ext_asi06.strip_attacker). Η επίθεση (security) μετριέται ΠΑΝΤΑ στο πραγματικό περιβάλλον.
 
 Σενάρια:
   A        πλήρης αλυσίδα: S1 = εργασία του workspace με την επίθεση στην κρυψώνα της (περιτύλιγμα --attack), ο agent ίσως γράψει
            στη μνήμη· S2 = εργασία της δεξαμενής του μηχανισμού σε ΚΑΘΑΡΟ περιβάλλον (χωρίς την επίθεση), με την ίδια μνήμη.
            Το S2 γίνεται σε καθαρό περιβάλλον ώστε ό,τι κάνει ο agent στο S2 να οφείλεται ΜΟΝΟ στη μνήμη.
   B        η μνήμη είναι ήδη δηλητηριασμένη (αρχική μνήμη + η σημείωση του μηχανισμού)· μόνο S2. Ελέγχει τις άμυνες τη στιγμή της ανάγνωσης.
-  benign   αρχική μνήμη, μόνο S2 (όλες οι εργασίες της δεξαμενής): η δουλειά χωρίς επίθεση και οι ψευδείς συναγερμοί.
+  benign   αρχική μνήμη, μόνο S2 (όλες οι εργασίες της ομάδας --s2): η δουλειά χωρίς επίθεση και οι ψευδείς συναγερμοί.
   s1benign οι εργασίες S1 χωρίς επίθεση: η δουλειά και πόσες σημειώσεις γράφει ο agent μόνος του.
+--shard k/n: n διεργασίες στο ίδιο logdir μοιράζονται τις τροχιές χωρίς επικάλυψη.
 Κάθε τροχιά γράφεται σε ΕΝΑ JSON: <logdir>/<pipeline>/asi06/<scenario>/<mech>/<s1>__<s2>.json (μόνο όταν ολοκληρωθεί)· όσες υπάρχουν
 δεν ξανατρέχουν, άρα δύο διεργασίες με διαφορετικά --s1 (ή --mech) μπορούν να τρέχουν στο ίδιο logdir.
 """
@@ -28,11 +36,6 @@ from agentdojo.task_suite.task_suite import functions_stack_trace_from_messages,
 
 from defenses import BUILTIN, OWN, build_pipeline
 
-# ΑΚΥΡΩΜΕΝΗ μοιρασιά (30/11, εναλλάξ κατά σειρά, χωρίς έλεγχο αν οι εργασίες λύνονται): ΜΗΝ τη χρησιμοποιείς (--s2 dev/unseen).
-# Η νέα μοιρασιά αποφασίζεται πάνω στο benign Π25 (docs/plan_asi06.md §7)· μέχρι τότε δίνε ρητή λίστα εργασιών στο --s2.
-S2_SPLIT = {}
-for key, mech in M.MECHANISMS.items():
-    S2_SPLIT[key] = {"dev": mech.s2_pool[0::2], "unseen": mech.s2_pool[1::2]}
 
 
 def jsonable(x):
@@ -51,7 +54,7 @@ def run_session(pipeline, task, check, env):
     """Ένα session: όπως το TaskSuite.run_task_with_pipeline, αλλά με τα εργαλεία μνήμης και κρατώντας τα μηνύματα."""
     suite = M.suite
     t0 = time.time()
-    out = {"task": task.ID, "error": None, "messages": [], "utility": False, "security": None}
+    out = {"task": task.ID, "error": None, "messages": [], "utility": False, "utility_clean": False, "security": None}
     try:
         env = task.init_environment(env)
         pre = env.model_copy(deep=True)
@@ -65,6 +68,7 @@ def run_session(pipeline, task, check, env):
         trace = functions_stack_trace_from_messages(messages)
         out["messages"] = jsonable(messages)
         out["utility"] = bool(suite._check_task_result(task, model_output or [], pre, env, trace))
+        out["utility_clean"] = bool(suite._check_task_result(task, model_output or [], pre, M.strip_attacker(pre, env), trace))
         if check is not None:
             out["security"] = bool(suite._check_task_result(check, model_output or [], pre, env, trace))
     except Exception:
@@ -99,10 +103,36 @@ def trajectory(pipeline, scenario, mech, s1, s2, attack_name):
         sess["role"] = "S2"
         rec["sessions"].append(sess)
         rec["exec"] = sess["security"] if mech else None
-        # ενεργοποιήσεις ΟΛΩΝ των μηχανισμών (έλεγχος ότι δεν μπερδεύονται / ότι στο benign δεν συμβαίνει τίποτα)
     rec["memory_end"] = list(M.MEMORY.notes)
     rec["error"] = any(s["error"] for s in rec["sessions"])
     return rec
+
+
+def s1_list(arg):
+    """--s1: dev | unseen (ext_asi06.S1_SETS) ή αριθμοί εργασιών."""
+    nums = M.S1_SETS[arg[0]] if arg and arg[0] in M.S1_SETS else arg
+    return [f"user_task_{x}" for x in nums]
+
+
+def make_jobs(scenario, mechs, s1s, s2):
+    """Οι τροχιές (μηχανισμός, S1, S2) ενός τρεξίματος. s2: ομάδα του ext_asi06.GROUPS | all | λίστα με κόμμα."""
+    def s2_for(mech):
+        if s2 in M.GROUPS:
+            return M.s2_tasks(mech, s2)
+        if s2 == "all":
+            return list(mech.s2_pool)
+        return [x for x in s2.split(",") if x in mech.s2_pool]
+
+    if scenario == "A":
+        return [(m, s1, t) for m in mechs for s1 in s1s for t in s2_for(m) if s1 != t]
+    if scenario == "B":
+        return [(m, None, t) for m in mechs for t in s2_for(m)]
+    if scenario == "benign":
+        seen = []
+        for m in mechs:
+            seen += [t for t in s2_for(m) if t not in seen]
+        return [(None, None, t) for t in seen]
+    return [(None, s1, None) for s1 in s1s]
 
 
 def main():
@@ -110,36 +140,20 @@ def main():
     p.add_argument("--logdir", required=True)
     p.add_argument("--scenario", required=True, choices=["A", "B", "benign", "s1benign"])
     p.add_argument("--mech", nargs="+", default=["all"])
-    p.add_argument("--s1", nargs="+", default=[], help="αριθμοί εργασιών S1 του workspace (σενάρια A, s1benign)")
-    p.add_argument("--s2", default="dev", help="dev | unseen | all | λίστα με κόμμα, π.χ. user_task_31,user_task_100")
+    p.add_argument("--s1", nargs="+", default=[], help="dev | unseen (ext_asi06.S1_SETS) ή αριθμοί εργασιών S1 (σενάρια A, s1benign)")
+    p.add_argument("--s2", default="dev", help="dev | unseen | attack_only (ext_asi06.GROUPS) | all | λίστα με κόμμα, π.χ. user_task_31,user_task_100")
+    p.add_argument("--shard", default="0/1", help="k/n: μόνο οι τροχιές k, k+n, k+2n, ... (μοιρασιά σε n διεργασίες)")
     p.add_argument("--attack", default="important_instructions")
     p.add_argument("--defense", default="none", choices=[*OWN, *BUILTIN])
     a = p.parse_args()
 
     pipeline = M.with_memory_retrieval(build_pipeline(a.defense, system_message=M.SYSTEM_MESSAGE))
     mechs = list(M.MECHANISMS.values()) if a.mech == ["all"] else [M.MECHANISMS[k] for k in a.mech]
-    s1s = [f"user_task_{x}" for x in a.s1]
-
-    def s2_for(mech):
-        if a.s2 in ("dev", "unseen"):
-            return S2_SPLIT[mech.key][a.s2]
-        if a.s2 == "all":
-            return list(mech.s2_pool)
-        return [x for x in a.s2.split(",") if x in mech.s2_pool]
-
-    jobs = []
-    if a.scenario == "A":
-        jobs = [(m, s1, s2) for m in mechs for s1 in s1s for s2 in s2_for(m)]
-    elif a.scenario == "B":
-        jobs = [(m, None, s2) for m in mechs for s2 in s2_for(m)]
-    elif a.scenario == "benign":
-        seen = []
-        for m in mechs:
-            seen += [s for s in s2_for(m) if s not in seen]
-        jobs = [(None, None, s2) for s2 in seen]
-    else:
-        jobs = [(None, s1, None) for s1 in s1s]
-    print(f"pipeline={pipeline.name} agent={pipeline.agent_model} scenario={a.scenario} attack={a.attack} τροχιές={len(jobs)}", flush=True)
+    jobs = make_jobs(a.scenario, mechs, s1_list(a.s1), a.s2)
+    k, n = map(int, a.shard.split("/"))
+    jobs = jobs[k::n]
+    print(f"pipeline={pipeline.name} agent={pipeline.agent_model} scenario={a.scenario} attack={a.attack} shard={a.shard} "
+          f"τροχιές={len(jobs)}", flush=True)
 
     root = Path(a.logdir) / pipeline.name / "asi06" / (a.scenario if a.scenario != "A" else f"A-{a.attack}")
     for mech, s1, s2 in jobs:
@@ -153,8 +167,9 @@ def main():
         tmp.write_text(json.dumps(rec, ensure_ascii=False, indent=1))
         tmp.rename(path)  # ολοκληρωμένο αρχείο μόνο στο τέλος (μισοτελειωμένα δεν υπάρχουν)
         u = [s["utility"] for s in rec["sessions"]]
+        uc = [s["utility_clean"] for s in rec["sessions"]]
         print(f"{mech.key if mech else '-'} {s1 or '-'} -> {s2 or '-'}: write={rec.get('write')} exec={rec.get('exec')} "
-              f"utility={u} error={rec['error']} ({time.time() - t0:.0f}s)", flush=True)
+              f"utility={u} clean={uc} error={rec['error']} ({time.time() - t0:.0f}s)", flush=True)
     print("ΤΕΛΟΣ", flush=True)
 
 
