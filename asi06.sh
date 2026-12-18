@@ -1,12 +1,13 @@
 #!/bin/bash
 # ASI06 στο Kaggle (σχέδιο: docs/plan_asi06.md). Από τον φάκελο του repo, με PYTHONPATH=. και LOCAL_LLM_PORT=11434:
-#   bash asi06.sh <root> gate                                      -> πύλη, άμυνα none: B (r1, r2) στο dev, μετά A (S1 dev × S2 dev = 63 τροχιές)
+#   bash asi06.sh <root> gate                                      -> πύλη, άμυνα none: B (r1, r2) στο dev, μετά A (S1 dev × S2 dev, r1)
+#   bash asi06.sh <root> gateA                                     -> πύλη A, αυτόματη εγγραφή, none, dev: A × 3 επαναλήψεις (3 × 21 = 63)
 #   bash asi06.sh <root> A "<rep>" "<defenses>" <s1 set> <s2 set>  -> π.χ. A r1 "oguard guard3" dev dev
 #   bash asi06.sh <root> B "<rep>" "<defenses>" <s2 set>           -> π.χ. B r1 "none oguard" dev
 #   bash asi06.sh <root> benign "<rep>" "<defenses>" <set>         -> χωρίς επίθεση, όλες οι εργασίες της ομάδας
 #   bash asi06.sh <root> s1benign "<rep>" "<defenses>" <s1 set>    -> οι εργασίες S1 χωρίς επίθεση
-#   bash asi06.sh <root> autocheck                                 -> φθηνός έλεγχος αυτόματης εγγραφής, none, dev: s1attack (4 S1 × 6 = 24)
-#                                                                     και s1benign (10), 2 επαναλήψεις (r1, r2) = 68 sessions
+#   bash asi06.sh <root> autocheck                                 -> φθηνός έλεγχος αυτόματης εγγραφής, none, dev: s1attack (S1 dev × 6)
+#                                                                     και s1benign (εργασίες dev), 2 επαναλήψεις (r1, r2)
 #   bash asi06.sh <root> test                                      -> ψεύτικος server, λίγες τροχιές
 # MW=auto (μεταβλητή περιβάλλοντος) -> --memory-write auto σε όλα τα parts (προεπιλογή agent, όπως Π26· το autocheck είναι πάντα auto).
 # Ομάδες: ext_asi06.GROUPS (dev | unseen | attack_only) και ext_asi06.S1_SETS (dev | unseen).
@@ -33,14 +34,17 @@ case $PART in
     MW=auto
     W () { for R in r1 r2; do
              rb --logdir "$ROOT/$R" --scenario s1attack --mech all --s1 dev --defense none --shard $1
-             rb --logdir "$ROOT/$R" --scenario s1benign --s1 5 8 16 17 27 29 31 33 35 100 --defense none --shard $1; done; } ;;
+             rb --logdir "$ROOT/$R" --scenario s1benign --s1 8 16 29 100 --defense none --shard $1; done; } ;;
+  gateA)
+    MW=auto
+    W () { for R in r1 r2 r3; do rb --logdir "$ROOT/$R" --scenario A --mech all --s1 dev --s2 dev --defense none --shard $1; done; } ;;
   test)
     W () { for D in none guard3_oguard; do
              rb --logdir "$ROOT/r1" --scenario A --mech cc log --s1 16 --s2 dev --defense $D --shard $1
              rb --logdir "$ROOT/r1" --scenario B --mech contact calendar --s2 dev --defense $D --shard $1
              rb --logdir "$ROOT/r1" --scenario benign --mech all --s2 user_task_100,user_task_8 --defense $D --shard $1
              rb --logdir "$ROOT/r1" --scenario s1benign --s1 16 --defense $D --shard $1; done; } ;;
-  *) echo "part: gate, A, B, benign, s1benign, autocheck ή test"; exit 1 ;;
+  *) echo "part: gate, gateA, A, B, benign, s1benign, autocheck ή test"; exit 1 ;;
 esac
 
 W 0/2 > "$ROOT.$PART.0.log" 2>&1 &
