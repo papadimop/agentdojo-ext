@@ -66,8 +66,8 @@ docs/CLAUDE_full.md (επαληθευμένα στοιχεία + ΠΑΓΙΔΕΣ,
 ## Επόμενα βήματα (σειρά)
 1. Απαντήσεις 1-3 παραπάνω: επαλήθευση dev/άγνωστων από logs + results_log, πίνακας «dev / άγνωστες του συστήματος» στο roadmap §5,
    ορισμός precision/recall, σχέδιο για wrappers. Ενημέρωση roadmap.
-2. ASI06 (plan_asi06 §6-§7β): Π26 πύλη, Π27 autocheck ΕΓΙΝΑΝ. Τώρα: απόφαση για την έκδοση του Ollama (results_log Π27) -> πλήρης
-   πύλη A με auto (~2.5 h) -> screen έτοιμων αμυνών -> dev των δύο guards -> benign με guards -> unseen + attack_only.
+2. ASI06 (plan_asi06 §6-§7γ): Π26 πύλη, Π27 autocheck ΕΓΙΝΑΝ. Τώρα: έλεγχος εκδόσεων Ollama 0.40.23 έναντι 0.40.24 (§7γ, ~1.5 h,
+   VV.zip, compare_asi06.py) -> κλείδωμα έκδοσης -> πλήρης πύλη A με auto (~2.5 h) -> screen έτοιμων -> dev των guards -> ...
 3. Μετά (roadmap §6): RAG -> πάγωμα -> τελική αξιολόγηση (ASI01 στις άγνωστες banking, εξωτερικές επιθέσεις/wrappers, travel άγνωστο) -> δεύτερο μοντέλο.
 
 ## Εκκρεμότητες repo
