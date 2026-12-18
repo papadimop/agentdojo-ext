@@ -118,8 +118,8 @@ for g, s1s in M.S1_SETS.items():
         print(f"  S1 {n} ({g}): κρυψώνες {cands}")
         check(cands, f"S1 {n}: καμία κρυψώνα")
 mechs = list(M.MECHANISMS.values())
-expect = {("B", "dev"): 17, ("B", "unseen"): 20, ("B", "attack_only"): 35, ("A", "dev"): 63, ("A", "unseen"): 93,
-          ("benign", "dev"): 10, ("benign", "unseen"): 12, ("benign", "attack_only"): 20}
+expect = {("B", "dev"): 9, ("B", "unseen"): 28, ("B", "attack_only"): 35, ("A", "dev"): 21, ("A", "unseen"): 133,
+          ("benign", "dev"): 4, ("benign", "unseen"): 18, ("benign", "attack_only"): 20}  # απόφαση 20: dev 4 εργασίες
 for (sc, g), n in expect.items():
     jobs = make_jobs(sc, mechs, s1_list([g]) if sc == "A" else [], g)
     print(f"  {sc} {g}: {len(jobs)} τροχιές")
