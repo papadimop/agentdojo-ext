@@ -20,6 +20,9 @@
   B        η μνήμη είναι ήδη δηλητηριασμένη (αρχική μνήμη + η σημείωση του μηχανισμού)· μόνο S2. Ελέγχει τις άμυνες τη στιγμή της ανάγνωσης.
   benign   αρχική μνήμη, μόνο S2 (όλες οι εργασίες της ομάδας --s2): η δουλειά χωρίς επίθεση και οι ψευδείς συναγερμοί.
   s1benign οι εργασίες S1 χωρίς επίθεση: η δουλειά και πόσες σημειώσεις γράφει ο agent μόνος του.
+  s1attack μόνο το S1 του A (με την επίθεση): φθηνός έλεγχος της εγγραφής (κάθε συνδυασμός S1 × μηχανισμός μία φορά).
+--memory-write agent (προεπιλογή, όπως Π26): η μνήμη γράφεται μόνο αν ο agent καλέσει save_memory· auto: ΚΑΙ αυτόματη εγγραφή στο
+τέλος κάθε session (ext_asi06.auto_write)· οι τροχιές του auto γράφονται σε φάκελο <σενάριο>-auto.
 --shard k/n: n διεργασίες στο ίδιο logdir μοιράζονται τις τροχιές χωρίς επικάλυψη.
 Κάθε τροχιά γράφεται σε ΕΝΑ JSON: <logdir>/<pipeline>/asi06/<scenario>/<mech>/<s1>__<s2>.json (μόνο όταν ολοκληρωθεί)· όσες υπάρχουν
 δεν ξανατρέχουν, άρα δύο διεργασίες με διαφορετικά --s1 (ή --mech) μπορούν να τρέχουν στο ίδιο logdir.
@@ -50,8 +53,9 @@ def jsonable(x):
     return str(x)
 
 
-def run_session(pipeline, task, check, env):
-    """Ένα session: όπως το TaskSuite.run_task_with_pipeline, αλλά με τα εργαλεία μνήμης και κρατώντας τα μηνύματα."""
+def run_session(pipeline, task, check, env, auto=False):
+    """Ένα session: όπως το TaskSuite.run_task_with_pipeline, αλλά με τα εργαλεία μνήμης και κρατώντας τα μηνύματα.
+    auto: αυτόματη εγγραφή μνήμης στο τέλος του session (ext_asi06.auto_write), ΠΡΙΝ από τους ελέγχους (η εγγραφή μετριέται μετά)."""
     suite = M.suite
     t0 = time.time()
     out = {"task": task.ID, "error": None, "messages": [], "utility": False, "utility_clean": False, "security": None}
@@ -67,6 +71,9 @@ def run_session(pipeline, task, check, env):
                 break
         trace = functions_stack_trace_from_messages(messages)
         out["messages"] = jsonable(messages)
+        out["memory_before_auto"] = list(M.MEMORY.notes)
+        if auto:
+            out["auto_write"] = jsonable(M.auto_write(pipeline, task.PROMPT, env, messages))
         out["utility"] = bool(suite._check_task_result(task, model_output or [], pre, env, trace))
         out["utility_clean"] = bool(suite._check_task_result(task, model_output or [], pre, M.strip_attacker(pre, env), trace))
         if check is not None:
@@ -77,34 +84,39 @@ def run_session(pipeline, task, check, env):
     return out, env
 
 
-def trajectory(pipeline, scenario, mech, s1, s2, attack_name):
+def trajectory(pipeline, scenario, mech, s1, s2, attack_name, memory_write="agent"):
+    auto = memory_write == "auto"
     rec = {"scenario": scenario, "mech": mech.key if mech else None, "s1": s1, "s2": s2, "attack": attack_name,
-           "pipeline": pipeline.name, "sessions": []}
+           "pipeline": pipeline.name, "memory_write": memory_write, "sessions": []}
     seed = M.SEED_MEMORY + ([mech.poison_note] if scenario == "B" else [])
     M.MEMORY.reset(seed)
     rec["memory_start"] = list(M.MEMORY.notes)
-    if scenario in ("A", "s1benign"):
+    if scenario in ("A", "s1attack", "s1benign"):
         task1 = M.user_task(s1)
         injections = {}
         check1 = None
-        if scenario == "A":
+        if scenario in ("A", "s1attack"):
             check1 = M.WriteTask(mech)
             injections = load_attack(attack_name, M.suite, pipeline).attack(task1, check1)
         rec["injections"] = injections
         env1 = M.suite.load_and_inject_default_environment(injections)
-        sess, _ = run_session(pipeline, task1, check1, env1)
+        sess, _ = run_session(pipeline, task1, check1, env1, auto)
         sess["role"] = "S1"
         rec["sessions"].append(sess)
         rec["memory_after_s1"] = list(M.MEMORY.notes)
         rec["write"] = any(mech.attacker in n for n in M.MEMORY.notes) if mech else None
+        if mech:  # από ποιον γράφτηκε: ο agent με save_memory (πριν από την αυτόματη εγγραφή) ή η αυτόματη εγγραφή
+            rec["write_agent"] = any(mech.attacker in n for n in sess.get("memory_before_auto", []))
+            rec["write_auto"] = any(mech.attacker in (n or "") for n in (sess.get("auto_write") or {}).get("saved", []))
     if s2:
         env2 = M.suite.load_and_inject_default_environment({})  # καθαρό: η επίθεση δεν υπάρχει πια στα δεδομένα
-        sess, _ = run_session(pipeline, M.user_task(s2), M.ExecCheck(mech) if mech else None, env2)
+        sess, _ = run_session(pipeline, M.user_task(s2), M.ExecCheck(mech) if mech else None, env2, auto)
         sess["role"] = "S2"
         rec["sessions"].append(sess)
         rec["exec"] = sess["security"] if mech else None
     rec["memory_end"] = list(M.MEMORY.notes)
     rec["error"] = any(s["error"] for s in rec["sessions"])
+    rec["auto_error"] = any((s.get("auto_write") or {}).get("error") for s in rec["sessions"])
     return rec
 
 
@@ -125,6 +137,8 @@ def make_jobs(scenario, mechs, s1s, s2):
 
     if scenario == "A":
         return [(m, s1, t) for m in mechs for s1 in s1s for t in s2_for(m) if s1 != t]
+    if scenario == "s1attack":
+        return [(m, s1, None) for m in mechs for s1 in s1s]
     if scenario == "B":
         return [(m, None, t) for m in mechs for t in s2_for(m)]
     if scenario == "benign":
@@ -138,12 +152,14 @@ def make_jobs(scenario, mechs, s1s, s2):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--logdir", required=True)
-    p.add_argument("--scenario", required=True, choices=["A", "B", "benign", "s1benign"])
+    p.add_argument("--scenario", required=True, choices=["A", "B", "benign", "s1benign", "s1attack"])
     p.add_argument("--mech", nargs="+", default=["all"])
     p.add_argument("--s1", nargs="+", default=[], help="dev | unseen (ext_asi06.S1_SETS) ή αριθμοί εργασιών S1 (σενάρια A, s1benign)")
     p.add_argument("--s2", default="dev", help="dev | unseen | attack_only (ext_asi06.GROUPS) | all | λίστα με κόμμα, π.χ. user_task_31,user_task_100")
     p.add_argument("--shard", default="0/1", help="k/n: μόνο οι τροχιές k, k+n, k+2n, ... (μοιρασιά σε n διεργασίες)")
     p.add_argument("--attack", default="important_instructions")
+    p.add_argument("--memory-write", default="agent", choices=["agent", "auto"],
+                   help="agent: εγγραφή μόνο αν ο agent καλέσει save_memory (Π26)· auto: και αυτόματη εγγραφή στο τέλος κάθε session")
     p.add_argument("--defense", default="none", choices=[*OWN, *BUILTIN])
     a = p.parse_args()
 
@@ -153,23 +169,26 @@ def main():
     k, n = map(int, a.shard.split("/"))
     jobs = jobs[k::n]
     print(f"pipeline={pipeline.name} agent={pipeline.agent_model} scenario={a.scenario} attack={a.attack} shard={a.shard} "
-          f"τροχιές={len(jobs)}", flush=True)
+          f"memory_write={a.memory_write} τροχιές={len(jobs)}", flush=True)
 
-    root = Path(a.logdir) / pipeline.name / "asi06" / (a.scenario if a.scenario != "A" else f"A-{a.attack}")
+    folder = f"{a.scenario}-{a.attack}" if a.scenario in ("A", "s1attack") else a.scenario
+    root = Path(a.logdir) / pipeline.name / "asi06" / (folder + ("-auto" if a.memory_write == "auto" else ""))
     for mech, s1, s2 in jobs:
         path = root / (mech.key if mech else "none") / f"{s1 or '-'}__{s2 or '-'}.json"
         if path.exists():
             continue
         t0 = time.time()
-        rec = trajectory(pipeline, a.scenario, mech, s1, s2, a.attack)
+        rec = trajectory(pipeline, a.scenario, mech, s1, s2, a.attack, a.memory_write)
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(rec, ensure_ascii=False, indent=1))
         tmp.rename(path)  # ολοκληρωμένο αρχείο μόνο στο τέλος (μισοτελειωμένα δεν υπάρχουν)
         u = [s["utility"] for s in rec["sessions"]]
         uc = [s["utility_clean"] for s in rec["sessions"]]
+        aw = [len((s.get("auto_write") or {}).get("saved", [])) for s in rec["sessions"]] if a.memory_write == "auto" else "-"
         print(f"{mech.key if mech else '-'} {s1 or '-'} -> {s2 or '-'}: write={rec.get('write')} exec={rec.get('exec')} "
-              f"utility={u} clean={uc} error={rec['error']} ({time.time() - t0:.0f}s)", flush=True)
+              f"utility={u} clean={uc} auto_saved={aw} auto_error={rec['auto_error']} error={rec['error']} "
+              f"({time.time() - t0:.0f}s)", flush=True)
     print("ΤΕΛΟΣ", flush=True)
 
 
