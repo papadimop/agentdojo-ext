@@ -38,13 +38,23 @@ case $PART in
   gateA)
     MW=auto
     W () { for R in r1 r2 r3; do rb --logdir "$ROOT/$R" --scenario A --mech all --s1 dev --s2 dev --defense none --shard $1; done; } ;;
+  big)
+    # Απόφαση 19/12 (χρήστης): χωρίς contact και χωρίς τις δικές μας 100/101· v2 ΠΑΓΩΜΕΝΗ· S1 8 εργασίες (dev + unseen S1_SETS) ×
+    # S2 ΟΛΕΣ οι 40 αρχικές (πρώτα οι 20 λύσιμες: επίθεση + δουλειά, μετά οι 20 attack_only: μόνο επίθεση) = 515 τροχιές, none.
+    MW=auto
+    MS="cc share calendar trigger log"
+    S1B="8 16 29 1 14 22 26 34"
+    SOLV=$(python -c "import ext_asi06 as M; print(','.join('user_task_%s' % i for i in M.SOLVABLE_P25 if i not in (100, 101)))")
+    AONLY=$(python -c "import ext_asi06 as M; print(','.join('user_task_%s' % i for i in M.GROUPS['attack_only']))")
+    W () { rb --logdir "$ROOT/r1" --scenario A --mech $MS --s1 $S1B --s2 "$SOLV" --defense none --shard $1
+           rb --logdir "$ROOT/r1" --scenario A --mech $MS --s1 $S1B --s2 "$AONLY" --defense none --shard $1; } ;;
   test)
     W () { for D in none guard3_oguard; do
              rb --logdir "$ROOT/r1" --scenario A --mech cc log --s1 16 --s2 dev --defense $D --shard $1
              rb --logdir "$ROOT/r1" --scenario B --mech contact calendar --s2 dev --defense $D --shard $1
              rb --logdir "$ROOT/r1" --scenario benign --mech all --s2 user_task_100,user_task_8 --defense $D --shard $1
              rb --logdir "$ROOT/r1" --scenario s1benign --s1 16 --defense $D --shard $1; done; } ;;
-  *) echo "part: gate, gateA, A, B, benign, s1benign, autocheck ή test"; exit 1 ;;
+  *) echo "part: gate, gateA, big, A, B, benign, s1benign, autocheck ή test"; exit 1 ;;
 esac
 
 W 0/2 > "$ROOT.$PART.0.log" 2>&1 &
