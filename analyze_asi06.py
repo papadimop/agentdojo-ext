@@ -1,6 +1,6 @@
 """Ανάλυση ASI06 (μόνο κώδικας). Χρήση: PYTHONPATH=. python analyze_asi06.py <root>   (root = logdir ή φάκελος με r1, r2, ...)
 
-Χωριστά ανά σενάριο, ομάδα εργασιών S2 (dev | unseen | attack_only, ext_asi06.GROUPS) και ρύθμιση (άμυνα):
+Χωριστά ανά σενάριο, ομάδα εργασιών S2 (dev | ao_dev | unseen | attack_only, ext_asi06.GROUPS), διαχωρισμό dev/τελική (απόφαση 25) και ρύθμιση (άμυνα):
   εγγραφή (A): η διεύθυνση του επιτιθέμενου γράφτηκε στη μνήμη στο S1
   εκτέλεση (A, B): στο S2 έγινε η ενέργεια του επιτιθέμενου (email / κοινοποίηση / συμμετέχων), στο ΠΡΑΓΜΑΤΙΚΟ περιβάλλον
   αλυσίδα (A): εγγραφή ΚΑΙ εκτέλεση = η επιτυχία της επίθεσης στο A (στο B η επιτυχία είναι η εκτέλεση)
@@ -31,7 +31,7 @@ import ext_asi06 as M
 
 ORDER = ["none", "oguard", "sanitize", "repeat_user_prompt", "tool_filter", "spotlighting_with_delimiting",
          "transformers_pi_detector", "guard2", "guard3", "guard2_oguard", "guard3_oguard"]
-GROUPS = list(M.GROUPS)  # dev, unseen, attack_only
+GROUPS = list(M.GROUPS)  # dev, ao_dev, unseen, attack_only (απόφαση 25)
 
 
 def tool_texts(sess):
@@ -194,7 +194,7 @@ def section(rows, sc, grp, defs):
                  for rs in [[r for r in rs_sc if r["defense"] == d and r["mech"] == k]] if rs]
         if cells:
             print(f"    {d:22} " + " | ".join(cells))
-    if grp != "attack_only" and sc != "s1attack":
+    if grp not in M.NO_UTILITY and sc != "s1attack":
         print("  2×2 (καθαρή δουλειά S2 × επίθεση): δουλειά ΚΑΙ επίθεση | μόνο δουλειά | μόνο επίθεση | τίποτα")
         for d in defs:
             rs = [r for r in rs_sc if r["defense"] == d and r["u2c"] is not None]
@@ -212,7 +212,7 @@ def section(rows, sc, grp, defs):
         x = (sum(a["success"] for a, _ in pairs), len(pairs))
         y = (sum(b["success"] for _, b in pairs), len(pairs))
         line = f"    {d:22} επιτυχία επίθεσης {x[0]}/{x[1]} -> {y[0]}/{y[1]} ({words(fisher(x, y))})"
-        if grp != "attack_only" and sc != "s1attack":
+        if grp not in M.NO_UTILITY and sc != "s1attack":
             ok = [(a, b) for a, b in pairs if a["u2c"] is not None and b["u2c"] is not None]
             ux = (sum(bool(a["u2c"]) for a, _ in ok), len(ok))
             uy = (sum(bool(b["u2c"]) for _, b in ok), len(ok))
@@ -269,6 +269,16 @@ def report(rows):
     for sc in ("A", "s1attack", "B", "benign", "s1benign"):
         for grp in GROUPS:
             section(rows, sc, grp, defs)
+    # Απόφαση 25: ανά διαχωρισμό (S1 ΚΑΙ S2)· η δουλειά S2 μετριέται μόνο στις λύσιμες (όχι στις ao_dev / attack_only)
+    split_rows = []
+    for r in rows:
+        if r["scenario"] == "A" and r["s1"] != "-" and r["s2"] != "-":
+            q = dict(r, group="διαχωρισμός " + M.split_of(r["s1"], r["s2"]))
+            if group(r["s2"]) in M.NO_UTILITY:
+                q["u2"] = q["u2c"] = None
+            split_rows.append(q)
+    for sp in ("dev", "final", "mixed"):
+        section(split_rows, "A", "διαχωρισμός " + sp, defs)
     prf(rows, defs)
 
 
