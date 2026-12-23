@@ -142,3 +142,13 @@
   `OLLAMA_VERSION=0.40.24` (χωρίς «v») και καταγραφή εκδόσεων (ollama, openai, digest μοντέλου) σε runs/versions*.txt.
 - ΠΑΓΙΔΑ (18/12, απόφαση 20): η μοιρασιά ASI06 άλλαξε· dev = 8, 16, 29, 100. Τα logs Π26-Π28 περιέχουν εργασίες που τώρα είναι unseen
   (5, 17, 27, 31, 33, 35): ΠΟΤΕ για ρύθμιση guard.
+- ΠΑΓΙΔΑ (22/12, Π30, Lightning): το Ollama διαλέγει το context ΑΝΑΛΟΓΑ με τη μνήμη της GPU. Στο Kaggle (2 × T4) το qwen3:8b είχε 32768·
+  σε 1 × T4 (Lightning) διάλεξε 4096 (`ollama ps`, στήλη CONTEXT) και το `OLLAMA_CONTEXT_LENGTH=32768` ΑΓΝΟΗΘΗΚΕ. Λύση (επαληθευμένη):
+  `printf "FROM qwen3:8b\nPARAMETER num_ctx 32768\n" > Modelfile; ollama create qwen3:8b -f Modelfile` -> CONTEXT 32768, 100% GPU,
+  10.0 GB, ίδια βάρη (νέο ID 832ec0a2bf63, «using existing layer»), ίδιες παράμετροι δειγματοληψίας. Με 32768 χωρά μόνο NUM_PARALLEL=1
+  σε ένα T4. ΣΕ ΚΑΘΕ τρέξιμο (και στο Kaggle) μετά το πρώτο αίτημα: `ollama ps` και έλεγχος CONTEXT 32768 πριν από τις τροχιές.
+- ΠΑΓΙΔΑ (22-23/12, Lightning AI, δωρεάν πλάνο): (α) το interruptible T4 ΔΕΝ είναι φθηνότερο (0.57 έναντι 0.55 credits/ώρα)· το «80% off»
+  δεν ισχύει για το T4. (β) Το «4 hour restarts» δεν εφαρμόστηκε στο GPU Studio: ~20 ώρες συνεχόμενα με κλειστό laptop (μία εκκίνηση
+  στο versions.txt). (γ) Δεν υπάρχει `zip`: `python -c "import shutil; shutil.make_archive('BG', 'zip', '.', 'runs')"`. (δ) Μετά το
+  τέλος: κλείσιμο του Studio (διακόπτης στο «Studio environment»), αλλιώς η GPU χρεώνεται· τα αρχεία μένουν. (ε) Κατανάλωση Π30 ≈ 20 h
+  × 0.55 ≈ 11 credits (εκτίμηση, όχι μέτρηση). (στ) Ρυθμός: ~2.4 λεπτά ανά τροχιά ASI06 (Kaggle Π29 ~1 λεπτό με 2 × T4, NP 2).
