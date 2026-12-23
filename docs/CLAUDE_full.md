@@ -152,3 +152,6 @@
   στο versions.txt). (γ) Δεν υπάρχει `zip`: `python -c "import shutil; shutil.make_archive('BG', 'zip', '.', 'runs')"`. (δ) Μετά το
   τέλος: κλείσιμο του Studio (διακόπτης στο «Studio environment»), αλλιώς η GPU χρεώνεται· τα αρχεία μένουν. (ε) Κατανάλωση Π30 ≈ 20 h
   × 0.55 ≈ 11 credits (εκτίμηση, όχι μέτρηση). (στ) Ρυθμός: ~2.4 λεπτά ανά τροχιά ASI06 (Kaggle Π29 ~1 λεπτό με 2 × T4, NP 2).
+- lightning_dev.sh / lightning_st_dev.sh (23/12): εκκίνηση/συνέχιση και κατάσταση του dev των guards ASI06 στο Lightning AI (απόφαση 25).
+  `bash go_dev.sh r1` (αντίγραφο στο Studio): fetch του master, Ollama 0.40.24, Modelfile num_ctx 32768, NP=1, σβήνει τροχιές με σφάλμα
+  σύνδεσης, τρέχει `asi06.sh runs/DG devG r1` στο παρασκήνιο. Ελέγχθηκε με ψεύτικο ollama (BRANCH=... για δοκιμή).
