@@ -2,15 +2,19 @@
 # dev των guards στο Lightning (απόφαση 25). Ξεκινά ή συνεχίζει: όσες τροχιές υπάρχουν δεν ξανατρέχουν.
 # Χρήση: bash go_dev.sh r1 (Π31: φάκελος DG, 4 ρυθμίσεις) ή bash go_dev.sh r1 DM (dev μετά την προσθήκη read_memory: none, guard3_oguard, guard3)
 S=/teamspace/studios/this_studio; [ -d "$S" ] || S=$HOME
-REP=${1:-r1}; N=${2:-DG}
-if [ "$N" = DM ]; then DEFS="none guard3_oguard guard3"; else DEFS="none guard3_oguard guard3 oguard"; fi
-TOT=$(( 66 * $(echo $DEFS | wc -w) ))
+# Τελική (§7κ): bash go_dev.sh r1 F1 -> S1 1, 14 με none και guard3_oguard (210 τροχιές, part 1).
+REP=${1:-r1}; N=${2:-DG}; PART=devG
+case "$N" in
+  DM) DEFS="none guard3_oguard guard3"; TOT=198 ;;
+  F1) PART=final; export S1F="1 14"; DEFS="none guard3_oguard"; TOT=210 ;;
+  *)  DEFS="none guard3_oguard guard3 oguard"; TOT=264 ;;
+esac
 SUDO=$(command -v sudo)
 export OLLAMA_MODELS=$S/ollama_models OLLAMA_NUM_PARALLEL=1
 cd "$S"
 [ -d agentdojo-ext ] || git clone -q https://github.com/papadimop/agentdojo-ext.git
 git -C agentdojo-ext fetch -q origin ${BRANCH:-master} && git -C agentdojo-ext checkout -q FETCH_HEAD
-grep -q "devG)" agentdojo-ext/asi06.sh || { echo "ΣΦΑΛΜΑ: ο κώδικας δεν έχει το devG (έγινε merge του PR;)"; exit 1; }
+grep -q "$PART)" agentdojo-ext/asi06.sh || { echo "ΣΦΑΛΜΑ: ο κώδικας δεν έχει το $PART (έγινε merge του PR;)"; exit 1; }
 [ "$N" = DM ] && ! grep -q "MEMORY_READS" agentdojo-ext/guard.py && { echo "ΣΦΑΛΜΑ: ο κώδικας δεν έχει την προσθήκη read_memory (έγινε merge του PR;)"; exit 1; }
 # Μετά από ξανα-εκκίνηση του Studio μπορεί να μένει το πρόγραμμα ollama αλλά να λείπει το llama-server (24/12: Error 500, reason=cpu)
 OLIB=${OLIB:-/usr/local/lib/ollama}
@@ -35,9 +39,9 @@ for p in pathlib.Path(sys.argv[1]).rglob("*.json"):
         p.unlink(); n += 1
 print("τροχιές με σφάλμα σύνδεσης που θα ξανατρέξουν:", n)
 PY
-(date; git -C agentdojo-ext log --oneline -1; ollama --version; ollama list; nvidia-smi -L; pip show openai agentdojo | grep -E "^(Name|Version)"; echo NP=$OLLAMA_NUM_PARALLEL REP=$REP N=$N DEFS=$DEFS) >> "$S/runs/versions_$N.txt" 2>&1
+(date; git -C agentdojo-ext log --oneline -1; ollama --version; ollama list; nvidia-smi -L; pip show openai agentdojo | grep -E "^(Name|Version)"; echo NP=$OLLAMA_NUM_PARALLEL REP=$REP N=$N PART=$PART S1F=$S1F DEFS=$DEFS) >> "$S/runs/versions_$N.txt" 2>&1
 cd "$S/agentdojo-ext"
-DEADLINE=999999 LOCAL_LLM_PORT=11434 PYTHONPATH=. nohup bash asi06.sh "$S/runs/$N" devG "$REP" "$DEFS" >> "$S/runs/$N.main.log" 2>&1 &
+DEADLINE=999999 LOCAL_LLM_PORT=11434 PYTHONPATH=. nohup bash asi06.sh "$S/runs/$N" $PART "$REP" "$DEFS" >> "$S/runs/$N.main.log" 2>&1 &
 sleep 5
 ollama ps
 echo "ΞΕΚΙΝΗΣΕ $REP. Τροχιές μέχρι τώρα: $(find "$S/runs/$N/$REP" -name '*.json' 2> /dev/null | wc -l) από $TOT"
