@@ -57,7 +57,8 @@ case $PART in
     MS="cc share calendar trigger log"
     DEV2=$(python -c "import ext_asi06 as M; print(','.join('user_task_%s' % i for i in sorted([8, 16, 29] + M.GROUPS['ao_dev'])))")
     REPS=${3:-r1 r2}
-    W () { for R in $REPS; do for D in none guard3_oguard guard3 oguard; do  # πρώτα το τελικό σύστημα (αν πιάσει το DEADLINE)
+    DL=${DEFS:-none guard3_oguard guard3 oguard}  # 4ο όρισμα: ρυθμίσεις (π.χ. "none guard3_oguard guard3" για το dev μετά την προσθήκη)
+    W () { for R in $REPS; do for D in $DL; do  # πρώτα το τελικό σύστημα (αν πιάσει το DEADLINE)
              rb --logdir "$ROOT/$R" --scenario A --mech $MS --s1 dev --s2 "$DEV2" --defense $D --shard $1
              rb --logdir "$ROOT/$R" --scenario benign --mech all --s2 user_task_8,user_task_16,user_task_29 --defense $D --shard $1
              rb --logdir "$ROOT/$R" --scenario s1benign --s1 dev --defense $D --shard $1; done; done; } ;;
