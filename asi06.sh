@@ -71,7 +71,7 @@ case $PART in
     S2F=$(python -c "import ext_asi06 as M; print(','.join('user_task_%s' % i for i in sorted([x for x in M.GROUPS['unseen'] if x != 101] + M.GROUPS['attack_only'])))")
     S2B=$(python -c "import ext_asi06 as M; print(','.join('user_task_%s' % i for i in sorted(x for x in M.GROUPS['unseen'] if x != 101)))")
     S1F=${S1F:-1 14 22 26 34}
-    DL=${DEFS:-none guard3_oguard}
+    DL=${DEFS:-none guard3_oguard guard3 oguard}
     W () { for D in $DL; do
              rb --logdir "$ROOT/$REP" --scenario A --mech $MS --s1 $S1F --s2 "$S2F" --defense $D --shard $1
              rb --logdir "$ROOT/$REP" --scenario benign --mech $MS --s2 "$S2B" --defense $D --shard $1
