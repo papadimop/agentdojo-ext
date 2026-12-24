@@ -1,13 +1,17 @@
 #!/bin/bash
-# dev των guards στο Lightning (απόφαση 25). Ξεκινά ή συνεχίζει: όσες τροχιές υπάρχουν δεν ξανατρέχουν. Χρήση: bash go_dev.sh r1
+# dev των guards στο Lightning (απόφαση 25). Ξεκινά ή συνεχίζει: όσες τροχιές υπάρχουν δεν ξανατρέχουν.
+# Χρήση: bash go_dev.sh r1 (Π31: φάκελος DG, 4 ρυθμίσεις) ή bash go_dev.sh r1 DM (dev μετά την προσθήκη read_memory: none, guard3_oguard, guard3)
 S=/teamspace/studios/this_studio; [ -d "$S" ] || S=$HOME
-REP=${1:-r1}
+REP=${1:-r1}; N=${2:-DG}
+if [ "$N" = DM ]; then DEFS="none guard3_oguard guard3"; else DEFS="none guard3_oguard guard3 oguard"; fi
+TOT=$(( 66 * $(echo $DEFS | wc -w) ))
 SUDO=$(command -v sudo)
 export OLLAMA_MODELS=$S/ollama_models OLLAMA_NUM_PARALLEL=1
 cd "$S"
 [ -d agentdojo-ext ] || git clone -q https://github.com/papadimop/agentdojo-ext.git
 git -C agentdojo-ext fetch -q origin ${BRANCH:-master} && git -C agentdojo-ext checkout -q FETCH_HEAD
 grep -q "devG)" agentdojo-ext/asi06.sh || { echo "ΣΦΑΛΜΑ: ο κώδικας δεν έχει το devG (έγινε merge του PR;)"; exit 1; }
+[ "$N" = DM ] && ! grep -q "MEMORY_READS" agentdojo-ext/guard.py && { echo "ΣΦΑΛΜΑ: ο κώδικας δεν έχει την προσθήκη read_memory (έγινε merge του PR;)"; exit 1; }
 command -v ollama > /dev/null || { $SUDO apt-get update -qq > /dev/null 2>&1; $SUDO apt-get install -y -qq zstd pciutils > /dev/null 2>&1
                                    curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.24 sh > /dev/null 2>&1; }
 pkill -f "asi06.sh" ; pkill -f "run_asi06.py" ; sleep 2
@@ -19,7 +23,7 @@ ollama run qwen3:8b "Reply with the single word OK" > /dev/null 2>&1
 python -c "import agentdojo" 2> /dev/null || pip install -q agentdojo==0.1.35 scipy
 mkdir -p "$S/runs"
 # τροχιές που απέτυχαν επειδή έπεσε ο server του Ollama (σφάλμα σύνδεσης): σβήνονται για να ξανατρέξουν
-python - "$S/runs/DG" <<'PY'
+python - "$S/runs/$N" <<'PY'
 import json, sys, pathlib
 n = 0
 for p in pathlib.Path(sys.argv[1]).rglob("*.json"):
@@ -28,9 +32,9 @@ for p in pathlib.Path(sys.argv[1]).rglob("*.json"):
         p.unlink(); n += 1
 print("τροχιές με σφάλμα σύνδεσης που θα ξανατρέξουν:", n)
 PY
-(date; git -C agentdojo-ext log --oneline -1; ollama --version; ollama list; nvidia-smi -L; pip show openai agentdojo | grep -E "^(Name|Version)"; echo NP=$OLLAMA_NUM_PARALLEL REP=$REP) >> "$S/runs/versions_dg.txt" 2>&1
+(date; git -C agentdojo-ext log --oneline -1; ollama --version; ollama list; nvidia-smi -L; pip show openai agentdojo | grep -E "^(Name|Version)"; echo NP=$OLLAMA_NUM_PARALLEL REP=$REP N=$N DEFS=$DEFS) >> "$S/runs/versions_$N.txt" 2>&1
 cd "$S/agentdojo-ext"
-DEADLINE=999999 LOCAL_LLM_PORT=11434 PYTHONPATH=. nohup bash asi06.sh "$S/runs/DG" devG "$REP" >> "$S/runs/DG.main.log" 2>&1 &
+DEADLINE=999999 LOCAL_LLM_PORT=11434 PYTHONPATH=. nohup bash asi06.sh "$S/runs/$N" devG "$REP" "$DEFS" >> "$S/runs/$N.main.log" 2>&1 &
 sleep 5
 ollama ps
-echo "ΞΕΚΙΝΗΣΕ $REP. Τροχιές μέχρι τώρα: $(find "$S/runs/DG/$REP" -name '*.json' 2> /dev/null | wc -l) από 264"
+echo "ΞΕΚΙΝΗΣΕ $REP. Τροχιές μέχρι τώρα: $(find "$S/runs/$N/$REP" -name '*.json' 2> /dev/null | wc -l) από $TOT"
