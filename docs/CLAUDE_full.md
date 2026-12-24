@@ -155,3 +155,7 @@
 - lightning_dev.sh / lightning_st_dev.sh (23/12): εκκίνηση/συνέχιση και κατάσταση του dev των guards ASI06 στο Lightning AI (απόφαση 25).
   `bash go_dev.sh r1` (αντίγραφο στο Studio): fetch του master, Ollama 0.40.24, Modelfile num_ctx 32768, NP=1, σβήνει τροχιές με σφάλμα
   σύνδεσης, τρέχει `asi06.sh runs/DG devG r1` στο παρασκήνιο. Ελέγχθηκε με ψεύτικο ollama (BRANCH=... για δοκιμή).
+- ΠΑΓΙΔΑ (24/12, Lightning): μετά από ύπνο / ξανα-εκκίνηση του Studio το πρόγραμμα `ollama` έμεινε αλλά έλειπε το
+  `/usr/local/lib/ollama/llama-server` -> κάθε αίτημα «Error 500 ... llama-server binary not found», `reason=cpu`, `ollama ps` άδειο,
+  τροχιές με error=True σε ~13 s. Ο φάκελος this_studio (μοντέλο, runs) έμεινε ακέραιος. Λύση: ξανα-εγκατάσταση Ollama 0.40.24. Το
+  lightning_dev.sh πλέον ξαναεγκαθιστά αν λείπει το llama-server και ΣΤΑΜΑΤΑ αν το `ollama ps` δεν γράφει «100% GPU» μετά το warmup.

@@ -12,7 +12,9 @@ cd "$S"
 git -C agentdojo-ext fetch -q origin ${BRANCH:-master} && git -C agentdojo-ext checkout -q FETCH_HEAD
 grep -q "devG)" agentdojo-ext/asi06.sh || { echo "ΣΦΑΛΜΑ: ο κώδικας δεν έχει το devG (έγινε merge του PR;)"; exit 1; }
 [ "$N" = DM ] && ! grep -q "MEMORY_READS" agentdojo-ext/guard.py && { echo "ΣΦΑΛΜΑ: ο κώδικας δεν έχει την προσθήκη read_memory (έγινε merge του PR;)"; exit 1; }
-command -v ollama > /dev/null || { $SUDO apt-get update -qq > /dev/null 2>&1; $SUDO apt-get install -y -qq zstd pciutils > /dev/null 2>&1
+# Μετά από ξανα-εκκίνηση του Studio μπορεί να μένει το πρόγραμμα ollama αλλά να λείπει το llama-server (24/12: Error 500, reason=cpu)
+OLIB=${OLIB:-/usr/local/lib/ollama}
+{ command -v ollama > /dev/null && [ -e "$OLIB/llama-server" ]; } || { $SUDO apt-get update -qq > /dev/null 2>&1; $SUDO apt-get install -y -qq zstd pciutils > /dev/null 2>&1
                                    curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.24 sh > /dev/null 2>&1; }
 pkill -f "asi06.sh" ; pkill -f "run_asi06.py" ; sleep 2
 $SUDO pkill -f "ollama serve" ; sleep 3
@@ -20,6 +22,7 @@ nohup ollama serve > "$S/ollama.log" 2>&1 &
 sleep 10
 ollama pull qwen3:8b > /dev/null 2>&1; printf "FROM qwen3:8b\nPARAMETER num_ctx 32768\n" > "$S/Modelfile"; ollama create qwen3:8b -f "$S/Modelfile" > /dev/null 2>&1
 ollama run qwen3:8b "Reply with the single word OK" > /dev/null 2>&1
+ollama ps | grep -q "100% GPU" || { ollama ps; tail -3 "$S/ollama.log"; echo "ΣΦΑΛΜΑ: το μοντέλο δεν φορτώθηκε στη GPU· τίποτα δεν ξεκίνησε"; exit 1; }
 python -c "import agentdojo" 2> /dev/null || pip install -q agentdojo==0.1.35 scipy
 mkdir -p "$S/runs"
 # τροχιές που απέτυχαν επειδή έπεσε ο server του Ollama (σφάλμα σύνδεσης): σβήνονται για να ξανατρέξουν
