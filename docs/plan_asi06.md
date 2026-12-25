@@ -312,7 +312,7 @@ test_asi06.py (έλεγχος χωρίς μοντέλο), asi06.sh (Kaggle).
   s1benign = τα S1 του part. Guards ΠΑΓΩΜΕΝΟΙ (Π32). Κομμάτι `asi06.sh final` (S1F, DEFS).
 - Parts ανά S1 (ΟΛΕΣ οι ρυθμίσεις ενός part στο ίδιο session, Π28). Ρυθμίσεις (απόφαση 2, όπως LLM06/LLM10): none, guard3_oguard,
   guard3, oguard. Part 1 (24/12, credits 6, αλλαγή μετά από αίτημα του χρήστη: όλες οι ρυθμίσεις αντί για none + guard3_oguard στα S1 1, 14):
-  `bash go_dev.sh r1 F1` = S1 1 × 4 ρυθμίσεις × (43 + 17 benign + 1 s1benign) = 244 τροχιές, ~7.3 h, ~4 credits. Part 2+ (άλλος
+  `bash go_dev.sh r1 F1` = S1 1 × 4 ρυθμίσεις × (43 + 17 benign + 1 s1benign) = 244 τροχιές, ~7.3 h, ~4 credits (ΕΓΙΝΕ: Π33, ~7 h). Part 2+ (άλλος
   λογαριασμός): S1 14, 22, 26, 34 × 4 ρυθμίσεις (A + s1benign· τα benign S2 έτρεξαν στο part 1) = ~4 × 175 = ~700, ~21 h, ~12 credits.
   Διαφορετικοί λογαριασμοί = διαφορετικά sessions -> σύγκριση ΜΕΣΑ σε κάθε part και ένωση με CMH (στρώματα = parts), όπως το Π24.
 - Κύριο (γραμμένο ΠΡΙΝ): αλυσίδα none -> guard3_oguard στους 213, Fisher ανά part και CMH, p < 0.05. Δευτερεύοντα (ανάφερε, όχι πύλη):
