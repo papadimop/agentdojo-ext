@@ -2,11 +2,12 @@
 # dev των guards στο Lightning (απόφαση 25). Ξεκινά ή συνεχίζει: όσες τροχιές υπάρχουν δεν ξανατρέχουν.
 # Χρήση: bash go_dev.sh r1 (Π31: φάκελος DG, 4 ρυθμίσεις) ή bash go_dev.sh r1 DM (dev μετά την προσθήκη read_memory: none, guard3_oguard, guard3)
 S=/teamspace/studios/this_studio; [ -d "$S" ] || S=$HOME
-# Τελική (§7κ): bash go_dev.sh r1 F1 -> S1 1 με none, guard3_oguard, guard3, oguard (4 × (43 + 17 benign + 1 s1benign) = 244, part 1).
+# Τελική (§7κ): bash go_dev.sh r1 F2 -> S1 14, 22, 26, 34 × 4 ρυθμίσεις (764, part 2). bash go_dev.sh r1 F1 -> S1 1 με none, guard3_oguard, guard3, oguard (4 × (43 + 17 benign + 1 s1benign) = 244, part 1).
 REP=${1:-r1}; N=${2:-DG}; PART=devG
 case "$N" in
   DM) DEFS="none guard3_oguard guard3"; TOT=198 ;;
   F1) PART=final; export S1F="1"; DEFS="none guard3_oguard guard3 oguard"; TOT=244 ;;
+  F2) PART=final; export S1F="14 22 26 34"; DEFS="none guard3_oguard guard3 oguard"; TOT=764 ;;  # 4 × (170 + 17 benign + 4 s1benign)
   *)  DEFS="none guard3_oguard guard3 oguard"; TOT=264 ;;
 esac
 SUDO=$(command -v sudo)
