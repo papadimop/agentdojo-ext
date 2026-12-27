@@ -159,3 +159,15 @@
   `/usr/local/lib/ollama/llama-server` -> κάθε αίτημα «Error 500 ... llama-server binary not found», `reason=cpu`, `ollama ps` άδειο,
   τροχιές με error=True σε ~13 s. Ο φάκελος this_studio (μοντέλο, runs) έμεινε ακέραιος. Λύση: ξανα-εγκατάσταση Ollama 0.40.24. Το
   lightning_dev.sh πλέον ξαναεγκαθιστά αν λείπει το llama-server και ΣΤΑΜΑΤΑ αν το `ollama ps` δεν γράφει «100% GPU» μετά το warmup.
+- ΠΑΓΙΔΑ (26/12, Google Colab δωρεάν): (α) αν κανένα κελί δεν τρέχει (τρέξιμο μόνο στο παρασκήνιο), αποσύνδεση «λόγω αδράνειας»
+  σε ~10 λεπτά και ΝΕΟ άδειο μηχάνημα στην επανασύνδεση. Λύση: κελί σε εκτέλεση όσο τρέχει (βρόχος με `pgrep -f '^bash asi06.sh'`,
+  χωρίς shell=True: αλλιώς ταιριάζει με τον εαυτό του) που κάθε 10 λεπτά σώζει zip στο Google Drive. (β) Μετά από ~3.5 h GPU:
+  «Δεν είναι δυνατή η σύνδεση στο backend GPU» (όριο χρήσης)· ΜΗΝ «Σύνδεση χωρίς GPU». (γ) drive.mount: «credential propagation was
+  unsuccessful» -> ξανά, με «Επιλογή όλων» στα δικαιώματα. (δ) shutil.make_archive ΦΤΙΑΧΝΕΙ τον φάκελο αν λείπει: αν το Drive δεν
+  συνδέθηκε, το zip σώζεται τοπικά χωρίς σφάλμα -> έλεγχος στο drive.google.com. (ε) Η αλλαγή σε T4 ισχύει μόνο μετά από «Αποσύνδεση
+  και διαγραφή» και νέα σύνδεση (έλεγχος: `!nvidia-smi -L`). Ρυθμός qwen3:8b στο Colab T4: ~3.6 λεπτά/τροχιά (Lightning: ~2.1).
+- ΠΑΓΙΔΑ (26/12): το GitHub (Add file -> Upload) ΜΕΤΟΝΟΜΑΖΕΙ αρχείο με όνομα που υπάρχει («F2_part (2).zip»)· έλεγχος με
+  `git ls-tree origin/master "kaggle sessions/"` πριν δοθεί εντολή με όνομα αρχείου.
+- Επαληθευμένο (27/12): Google Cloud free trial (300$) ΔΕΝ επιτρέπει GPU (docs.cloud.google.com/free)· χρειάζεται πληρωμένος
+  λογαριασμός και αίτημα quota. SageMaker Studio Lab: κλειστό σε νέους χρήστες από 30/7/2026. Νέος λογαριασμός Lightning (26/12) πήρε
+  0 δωρεάν credits.
